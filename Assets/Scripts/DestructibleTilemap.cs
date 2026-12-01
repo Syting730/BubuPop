@@ -65,6 +65,7 @@ public class DestructibleTilemap : MonoBehaviour
         Vector3 center = grid.GetCellCenterWorld(cell);
         Vector3 size = grid.cellSize;
 
+        Physics2D.SyncTransforms();
         Collider2D[] colliders = Physics2D.OverlapBoxAll(
             center,
             new Vector2(size.x * 0.8f, size.y * 0.8f),
@@ -76,7 +77,13 @@ public class DestructibleTilemap : MonoBehaviour
             if (hit.GetComponentInParent<PlayerMovement>() != null)
                 return true;
 
-            if (hit.GetComponentInParent<Boom>() != null)
+            if (hit.GetComponentInParent<PowerUpPickup>() != null)
+                return true;
+        }
+
+        foreach (Boom bomba in FindObjectsByType<Boom>())
+        {
+            if (grid.WorldToCell(bomba.transform.position) == cell)
                 return true;
         }
 

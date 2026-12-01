@@ -33,8 +33,16 @@ public class ConfetiFin : MonoBehaviour
 
     private void OnEnable()
     {
-        if (zona == null)
-            Crear();
+        // Al recompilar en Play, Unity puede conservar la zona y perder el estado de las piezas.
+        if (zona == null || piezas == null)
+        {
+            if (zona == null)
+                Crear();
+
+            piezas = new Pieza[zona.childCount];
+            for (int i = 0; i < piezas.Length; i++)
+                piezas[i] = new Pieza { rt = (RectTransform)zona.GetChild(i) };
+        }
 
         foreach (Pieza p in piezas)
             Reiniciar(p, true);
@@ -51,7 +59,6 @@ public class ConfetiFin : MonoBehaviour
         zona.offsetMin = Vector2.zero;
         zona.offsetMax = Vector2.zero;
 
-        piezas = new Pieza[cantidad];
         for (int i = 0; i < cantidad; i++)
         {
             GameObject o = new GameObject("Pieza", typeof(RectTransform), typeof(Image));
@@ -68,8 +75,6 @@ public class ConfetiFin : MonoBehaviour
             float tam = Random.Range(18f, 34f);
             bool cinta = img.sprite != null && img.sprite.rect.height > img.sprite.rect.width * 2f;
             rt.sizeDelta = cinta ? new Vector2(tam * 0.6f, tam * 2.2f) : new Vector2(tam, tam);
-
-            piezas[i] = new Pieza { rt = rt };
         }
     }
 

@@ -14,6 +14,7 @@ public class PlayerGlovePowerUp : MonoBehaviour
     private PlayerMovement movimiento;
 
     public int GuantesDisponibles => guantesDisponibles;
+    internal int DistanciaEmpuje => distanciaEmpujeGuante;
 
     public bool usarTeclado = true;
 
@@ -38,8 +39,23 @@ public class PlayerGlovePowerUp : MonoBehaviour
         bool botonPulsado = mando != null &&
             mando[botonMandoUsarGuante].wasPressedThisFrame;
 
-        if ((teclaPulsada || botonPulsado) && colocadorBombas.EmpujarBomba(distanciaEmpujeGuante))
+        if (teclaPulsada || botonPulsado)
+            UsarGuante();
+    }
+
+    internal bool UsarGuante(Boom bomba = null, Vector3Int direccion = default)
+    {
+        if (guantesDisponibles <= 0 || colocadorBombas == null)
+            return false;
+
+        bool empujada = bomba == null
+            ? colocadorBombas.EmpujarBomba(distanciaEmpujeGuante)
+            : bomba.Empujar(new Vector2(direccion.x, direccion.y), distanciaEmpujeGuante);
+
+        if (empujada)
             guantesDisponibles--;
+
+        return empujada;
     }
 
     public bool RecogerGuante()

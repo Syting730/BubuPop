@@ -12,6 +12,8 @@ public class PowerUpPickup : MonoBehaviour
     [SerializeField] private TipoPowerUp tipo = TipoPowerUp.Escudo;
 
     private bool recogido;
+    internal TipoPowerUp Tipo => tipo;
+    internal bool Disponible => !recogido;
 
     private void OnTriggerEnter2D(Collider2D other)
     {

@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
 using System.Collections.Generic;
 
-public class IA : MonoBehaviour
+public partial class IA : MonoBehaviour
 {
     [Tooltip("1 = J1, 2 = J2, 3 = J3, 4 = J4")]
     public int numeroJugador = 1;
@@ -107,10 +107,14 @@ public class IA : MonoBehaviour
 
         casillaDestino = grid.WorldToCell(rb.position);
         rb.position = Centro(casillaDestino);
+        InicializarModoBoss(guante);
     }
 
     void FixedUpdate()
     {
+        if (bossTablero != null)
+            RevisarTrayectoBoss();
+
         Vector2 destino = Centro(casillaDestino);
         Vector2 nuevaPos = Vector2.MoveTowards(rb.position, destino,
                                        movimiento.speed * factorVelocidad * Time.fixedDeltaTime);
@@ -139,6 +143,12 @@ public class IA : MonoBehaviour
     {
         Vector3Int casilla = casillaDestino;
         ActualizarMapa();
+
+        if (bossTablero != null)
+        {
+            DecidirModoBoss(casilla);
+            return;
+        }
 
         if (peligro.Contains(casilla))
         {
@@ -388,6 +398,7 @@ public class IA : MonoBehaviour
     void Mover(Vector3Int casilla, Vector3Int dir)
     {
         direccion = dir;
+        origenTrayectoBoss = casilla;
         casillaDestino = casilla + dir;
         tiempoAtascado = 0f;
         tiempoEsperando = 0f;
@@ -399,7 +410,7 @@ public class IA : MonoBehaviour
         tiempoUltimaBurbuja = Time.time;
     }
 
-    void Explorar(Vector3Int inicio, bool evitarPeligro)
+    void Explorar(Vector3Int inicio, bool evitarPeligro, bool evitarAtaqueBoss = false)
     {
         distancia.Clear();
         primerPaso.Clear();
@@ -419,6 +430,7 @@ public class IA : MonoBehaviour
                 if (distancia.ContainsKey(vecina)) continue;
                 if (!Libre(vecina)) continue;
                 if (evitarPeligro && peligro.Contains(vecina)) continue;
+                if (evitarAtaqueBoss && peligroBoss.Contains(vecina)) continue;
 
                 distancia[vecina] = distancia[actual] + 1;
                 primerPaso[vecina] = (actual == inicio) ? d : primerPaso[actual];
@@ -450,9 +462,9 @@ public class IA : MonoBehaviour
         return true;
     }
 
-    void Huir(Vector3Int casilla)
+    bool Huir(Vector3Int casilla, bool evitarAtaqueBoss = false)
     {
-        Explorar(casilla, false);
+        Explorar(casilla, false, evitarAtaqueBoss);
 
         Vector3Int mejor = Vector3Int.zero;
         int mejorDistancia = int.MaxValue;
@@ -466,8 +478,11 @@ public class IA : MonoBehaviour
             }
         }
 
-        if (mejorDistancia != int.MaxValue)
-            Mover(casilla, primerPaso[mejor]);
+        if (mejorDistancia == int.MaxValue)
+            return false;
+
+        Mover(casilla, primerPaso[mejor]);
+        return true;
     }
 
     bool TieneEscapatoria(Vector3Int casilla)
@@ -537,7 +552,8 @@ public class IA : MonoBehaviour
         return new List<Vector3Int>(cruz);
     }
 
-    bool BuscarSitioParaRomper(Vector3Int meta, out Vector3Int sitio)
+    bool BuscarSitioParaRomper(Vector3Int meta, out Vector3Int sitio,
+                               System.Predicate<Vector3Int> puedeEscapar = null)
     {
         sitio = Vector3Int.zero;
         int mejorPuntuacion = int.MaxValue;
@@ -550,7 +566,8 @@ public class IA : MonoBehaviour
                 if (!obstaculos.HasTile(obstaculo)) continue;
 
                 int puntuacion = Manhattan(obstaculo, meta) * 2 + par.Value;
-                if (puntuacion < mejorPuntuacion)
+                if (puntuacion < mejorPuntuacion &&
+                    (puedeEscapar == null || puedeEscapar(par.Key)))
                 {
                     mejorPuntuacion = puntuacion;
                     sitio = par.Key;
@@ -677,8 +694,15 @@ public class IA : MonoBehaviour
         {
             Vector3Int c = grid.WorldToCell(b.transform.position);
             casillasBurbujas.Add(c);
-            AñadirCruz(c, peligro);
+            if (bossTablero != null)
+                peligro.UnionWith(Boom.CasillasExplosion(
+                    c, b.AlcanceExplosion, muros, obstaculos, bossTablero));
+            else
+                AñadirCruz(c, peligro);
         }
+
+        if (bossTablero != null)
+            ActualizarPeligroBoss();
 
         foreach (PlayerMovement p in Enemigos())
             ocupadas.Add(grid.WorldToCell(p.transform.position));
@@ -711,7 +735,9 @@ public class IA : MonoBehaviour
 
     bool Libre(Vector3Int casilla)
     {
-        return !muros.HasTile(casilla) &&
+        return (bossTablero == null || !bossTablero.Ocupa(casilla)) &&
+               (sueloBoss == null || sueloBoss.HasTile(casilla)) &&
+               !muros.HasTile(casilla) &&
                !obstaculos.HasTile(casilla) &&
                !casillasBurbujas.Contains(casilla) &&
                !ocupadas.Contains(casilla);

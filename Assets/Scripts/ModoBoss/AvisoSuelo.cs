@@ -30,6 +30,8 @@ public class AvisoSuelo : MonoBehaviour
     // (puede haber dos ataques avisando la misma casilla a la vez)
     private Dictionary<Vector3Int, int> avisadas = new Dictionary<Vector3Int, int>();
 
+    internal IEnumerable<Vector3Int> CasillasEnPeligro => avisadas.Keys;
+
     public float Duracion
     {
         get { return duracion; }
