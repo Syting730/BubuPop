@@ -26,6 +26,8 @@ public class BombPlacer : MonoBehaviour
 
     public int CapacidadBombas => capacidadBombas + (BombaExtraPendiente ? 1 : 0);
 
+    internal Boom ConfiguracionBomba => bombPrefab != null ? bombPrefab.GetComponent<Boom>() : null;
+
     private void Update()
     {
        bool teclado = Keyboard.current != null &&
@@ -44,16 +46,21 @@ public class BombPlacer : MonoBehaviour
 
     public void PlaceBomb()
     {
+        IntentarColocarBomba();
+    }
+
+    internal bool IntentarColocarBomba()
+    {
         if (bombPrefab == null || grid == null)
         {
             Debug.LogError("Falta asignar Bomb Prefab o Grid.");
-            return;
+            return false;
         }
 
         bombasActivas.RemoveAll(bomba => bomba == null);
 
         if (bombasActivas.Count >= CapacidadBombas)
-            return;
+            return false;
 
         Vector3Int cellPosition =
             grid.WorldToCell(transform.position);
@@ -83,6 +90,8 @@ public class BombPlacer : MonoBehaviour
         Boom boom = bombaNueva.GetComponent<Boom>();
         if (boom != null)
             boom.SetDueno(gameObject);
+
+        return true;
     }
 
     public bool ActivarBombaDoble()

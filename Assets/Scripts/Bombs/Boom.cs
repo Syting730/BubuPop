@@ -5,10 +5,16 @@ using UnityEngine.Tilemaps;
 
 public class Boom : MonoBehaviour
 {
+    private const float DuracionImpactoGuante = 0.16f;
+    private static Sprite spriteImpactoGuante;
+
     [Header("Configuracion de la bomba")]
     [SerializeField] private float explosionDelay = 2f;
 
     [SerializeField] private int explosionRange = 2;
+
+    internal float TiempoExplosion => explosionDelay;
+    internal int AlcanceExplosion => explosionRange;
 
     [Header("Referencias del mapa")]
     [SerializeField] private Grid grid;
@@ -19,6 +25,8 @@ public class Boom : MonoBehaviour
     [SerializeField] private GameObject warningPrefab;
 
     private bool exploded = false;
+
+    [SerializeField] private bool mostrarImpactoGuante = true;
 
     private GameObject dueno;
 
@@ -87,39 +95,29 @@ public class Boom : MonoBehaviour
 
     private List<Vector3Int> GetAffectedCells()
     {
-        List<Vector3Int> affectedCells =
-            new List<Vector3Int>();
+        return new List<Vector3Int>(CasillasExplosion(
+            grid.WorldToCell(transform.position), explosionRange,
+            fixedWallsTilemap, destructibleTilemap, BuscarBoss()));
+    }
 
-        Vector3Int bombCell =
-            grid.WorldToCell(transform.position);
-
-        affectedCells.Add(bombCell);
-
+    internal static IEnumerable<Vector3Int> CasillasExplosion(
+        Vector3Int origen, int alcance, Tilemap muros, Tilemap obstaculos, BossEnTablero boss)
+    {
+        yield return origen;
         foreach (Vector3Int direction in directions)
         {
-            for (int i = 1; i <= explosionRange; i++)
+            for (int i = 1; i <= alcance; i++)
             {
-                Vector3Int targetCell =
-                    bombCell + direction * i;
-
-                if (fixedWallsTilemap.HasTile(targetCell))
+                Vector3Int targetCell = origen + direction * i;
+                if (muros.HasTile(targetCell))
                     break;
 
-                // Modo Boss: la explosión llega al Boss y se para en él
-                if (EsCasillaDelBoss(targetCell))
-                {
-                    affectedCells.Add(targetCell);
-                    break;
-                }
+                yield return targetCell;
 
-                affectedCells.Add(targetCell);
-
-                if (destructibleTilemap.HasTile(targetCell))
+                if ((boss != null && boss.Ocupa(targetCell)) || obstaculos.HasTile(targetCell))
                     break;
             }
         }
-
-        return affectedCells;
     }
 
     private void ShowWarning()
@@ -161,27 +159,68 @@ public class Boom : MonoBehaviour
 
     public bool Empujar(Vector2 direccion, int distancia)
     {
-        if (exploded || grid == null ||
-            destructibleTilemap == null ||
-            fixedWallsTilemap == null ||
-            distancia <= 0)
-        {
-            return false;
-        }
-
         Vector3Int direccionCelda = new Vector3Int(
             Mathf.RoundToInt(direccion.x),
             Mathf.RoundToInt(direccion.y),
             0
         );
 
-        if (direccionCelda == Vector3Int.zero)
+        if (!IntentarCalcularEmpuje(direccionCelda, distancia, out Vector3Int celdaDestino))
             return false;
 
-        Vector3Int celdaInicial =
-            grid.WorldToCell(transform.position);
+        Vector3 posicionImpacto = transform.position;
+        RemoveWarnings();
+        transform.position = grid.GetCellCenterWorld(celdaDestino);
+        ShowWarning();
+        MostrarImpactoGuante(posicionImpacto);
+        return true;
+    }
 
-        Vector3Int celdaDestino = celdaInicial;
+    private void MostrarImpactoGuante(Vector3 posicion)
+    {
+        if (!Application.isPlaying || !mostrarImpactoGuante)
+            return;
+
+        if (spriteImpactoGuante == null)
+            spriteImpactoGuante = Resources.Load<Sprite>("ImpactoGuante");
+
+        if (spriteImpactoGuante == null)
+            return;
+
+        GameObject impacto = new GameObject("Impacto del guante");
+        impacto.transform.position = posicion;
+        SpriteRenderer visual = impacto.AddComponent<SpriteRenderer>();
+        visual.sprite = spriteImpactoGuante;
+
+        if (TryGetComponent(out SpriteRenderer visualBomba))
+        {
+            visual.sortingLayerID = visualBomba.sortingLayerID;
+            visual.sortingOrder = visualBomba.sortingOrder + 2;
+        }
+
+        Vector3 tamanoSprite = spriteImpactoGuante.bounds.size;
+        float escala = Mathf.Min(grid.cellSize.x / tamanoSprite.x, grid.cellSize.y / tamanoSprite.y);
+        impacto.transform.localScale = Vector3.one * (escala * 1.15f);
+        Destroy(impacto, DuracionImpactoGuante);
+    }
+
+    internal bool IntentarCalcularEmpuje(
+        Vector3Int direccionCelda, int distancia, out Vector3Int celdaDestino)
+    {
+        celdaDestino = default;
+        if (exploded || grid == null || destructibleTilemap == null ||
+            fixedWallsTilemap == null || distancia <= 0 || direccionCelda == Vector3Int.zero)
+            return false;
+
+        Vector3Int celdaInicial = grid.WorldToCell(transform.position);
+        celdaDestino = celdaInicial;
+        BossEnTablero boss = BuscarBoss();
+        HashSet<Vector3Int> celdasConBomba = new HashSet<Vector3Int>();
+        foreach (Boom bomba in FindObjectsByType<Boom>())
+        {
+            if (bomba != this && !bomba.exploded)
+                celdasConBomba.Add(grid.WorldToCell(bomba.transform.position));
+        }
 
         for (int i = 0; i < distancia; i++)
         {
@@ -189,7 +228,9 @@ public class Boom : MonoBehaviour
                 celdaDestino + direccionCelda;
 
             if (fixedWallsTilemap.HasTile(siguiente) ||
-                destructibleTilemap.HasTile(siguiente))
+                destructibleTilemap.HasTile(siguiente) ||
+                celdasConBomba.Contains(siguiente) ||
+                (boss != null && boss.Ocupa(siguiente)))
             {
                 break;
             }
@@ -198,22 +239,9 @@ public class Boom : MonoBehaviour
                 grid.GetCellCenterWorld(siguiente);
 
             bool ocupado = false;
-
-            Collider2D[] colliders =
-                Physics2D.OverlapPointAll(centroSiguiente);
-
-            foreach (Collider2D col in colliders)
+            foreach (Collider2D col in Physics2D.OverlapPointAll(centroSiguiente))
             {
                 if (col.GetComponentInParent<PlayerMovement>() != null)
-                {
-                    ocupado = true;
-                    break;
-                }
-
-                Boom otraBomba =
-                    col.GetComponentInParent<Boom>();
-
-                if (otraBomba != null && otraBomba != this)
                 {
                     ocupado = true;
                     break;
@@ -226,17 +254,7 @@ public class Boom : MonoBehaviour
             celdaDestino = siguiente;
         }
 
-        if (celdaDestino == celdaInicial)
-            return false;
-
-        RemoveWarnings();
-
-        transform.position =
-            grid.GetCellCenterWorld(celdaDestino);
-
-        ShowWarning();
-
-        return true;
+        return celdaDestino != celdaInicial;
     }
 
     public void Explode()
@@ -399,12 +417,6 @@ public class Boom : MonoBehaviour
         }
 
         return bossTablero;
-    }
-
-    private bool EsCasillaDelBoss(Vector3Int casilla)
-    {
-        BossEnTablero boss = BuscarBoss();
-        return boss != null && boss.Ocupa(casilla);
     }
 
     // Una explosión que alcanza al Boss cuenta como 1 impacto (-3 HP),

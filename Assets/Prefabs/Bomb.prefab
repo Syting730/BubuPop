@@ -28,7 +28,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.006587643, z: -0, w: 0.99997836}
   m_LocalPosition: {x: -11.485, y: -1.639, z: -0.071}
-  m_LocalScale: {x: 0.05, y: 0.05, z: 1}
+  m_LocalScale: {x: 0.1, y: 0.1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -82,7 +82,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 10
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 28e99915c61ae80498dc6c2f16cac05c, type: 3}
+  m_Sprite: {fileID: 1717298279705212019, guid: ca59a4b3374cc77429b1f3ceb544bf39, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -111,3 +111,4 @@ MonoBehaviour:
   destructibleTilemap: {fileID: 0}
   fixedWallsTilemap: {fileID: 0}
   warningPrefab: {fileID: 622533300543541016, guid: a22169eee354554479127722feacddfa, type: 3}
+  mostrarImpactoGuante: 1

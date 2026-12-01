@@ -27,6 +27,7 @@ public class PowerUpSpawner : MonoBehaviour
 
     private readonly List<GameObject> powerUpsActivos =
         new List<GameObject>();
+    private BossEnTablero boss;
 
     private void Start()
     {
@@ -44,6 +45,7 @@ public class PowerUpSpawner : MonoBehaviour
             return;
         }
 
+        boss = FindAnyObjectByType<BossEnTablero>();
         StartCoroutine(CicloAparicion());
     }
 
@@ -74,23 +76,19 @@ public class PowerUpSpawner : MonoBehaviour
     private bool CrearPowerUpEnCasillaAleatoria()
     {
         List<Vector3Int> casillasLibres = new List<Vector3Int>();
+        HashSet<Vector3Int> casillasOcupadas = new HashSet<Vector3Int>();
+        foreach (Boom bomba in FindObjectsByType<Boom>())
+            casillasOcupadas.Add(grid.WorldToCell(bomba.transform.position));
+        foreach (PowerUpPickup recogible in FindObjectsByType<PowerUpPickup>())
+            casillasOcupadas.Add(grid.WorldToCell(recogible.transform.position));
+
         BoundsInt limites = suelo.cellBounds;
+        Physics2D.SyncTransforms();
 
         foreach (Vector3Int casilla in limites.allPositionsWithin)
         {
-            if (!suelo.HasTile(casilla))
-                continue;
-
-            if (murosFijos.HasTile(casilla))
-                continue;
-
-            if (obstaculosDestructibles.HasTile(casilla))
-                continue;
-
-            if (HayJugadorBombaOEfectoEnCasilla(casilla))
-                continue;
-
-            casillasLibres.Add(casilla);
+            if (!casillasOcupadas.Contains(casilla) && CasillaDisponible(casilla))
+                casillasLibres.Add(casilla);
         }
 
         if (casillasLibres.Count == 0)
@@ -119,7 +117,16 @@ public class PowerUpSpawner : MonoBehaviour
         return true;
     }
 
-    private bool HayJugadorBombaOEfectoEnCasilla(Vector3Int casilla)
+    private bool CasillaDisponible(Vector3Int casilla)
+    {
+        return suelo.HasTile(casilla) &&
+               !murosFijos.HasTile(casilla) &&
+               !obstaculosDestructibles.HasTile(casilla) &&
+               (boss == null || !boss.Ocupa(casilla)) &&
+               !HayJugador(casilla);
+    }
+
+    private bool HayJugador(Vector3Int casilla)
     {
         Vector3 centro = grid.GetCellCenterWorld(casilla);
 
@@ -137,12 +144,6 @@ public class PowerUpSpawner : MonoBehaviour
         foreach (Collider2D objeto in objetos)
         {
             if (objeto.GetComponentInParent<PlayerMovement>() != null)
-                return true;
-
-            if (objeto.GetComponentInParent<Boom>() != null)
-                return true;
-
-            if (objeto.GetComponentInParent<PowerUpPickup>() != null)
                 return true;
         }
 
