@@ -283,6 +283,8 @@ public class Boom : MonoBehaviour
         TriggerChainReactions(affectedCells);
 
         DamagePlayers(affectedCells);
+        // arte
+        EfectoExplosion.Mostrar(affectedCells, grid);
 
         DanarBoss(affectedCells);
 
