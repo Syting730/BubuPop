@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &6613873434805388647
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5417349206506346123}
+  - component: {fileID: 3766046543837108338}
+  m_Layer: 0
+  m_Name: EfectoExplosion
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5417349206506346123
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6613873434805388647}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 2.5, y: -0.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3766046543837108338
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6613873434805388647}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 345247d52b8401d4299c2d48d160666a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EfectoExplosion
+  prefabPieza: {fileID: 5077396712829623395, guid: 3fd5ff65b9e15114292c79f186a990f4, type: 3}
+  centro: {fileID: 21300000, guid: e87f7a18b2ef7604285c54506e6e84a6, type: 3}
+  brazoHorizontal: {fileID: 21300000, guid: 179262e5313bab2438335cfe6b56eebf, type: 3}
+  brazoVertical: {fileID: 21300000, guid: 85faad47b515da3479cd5615ea269ce1, type: 3}
+  finalArriba: {fileID: 21300000, guid: c673b73f92ee19c47b68070a36ed3f3b, type: 3}
+  finalAbajo: {fileID: 21300000, guid: 4c6ccc98f6efeef4ca0bf87900c61c5a, type: 3}
+  finalIzquierda: {fileID: 21300000, guid: d84413d5414e56446bc4ef49529eae31, type: 3}
+  finalDerecha: {fileID: 21300000, guid: 1e40f914052a04642af48fb8b040e1a0, type: 3}
+  duracion: 0.45
+  tamano: 1.3
+  tamanoInicial: 1
+  parteCrecer: 0.3
