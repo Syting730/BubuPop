@@ -1803,10 +1803,10 @@ Tilemap:
   - first: {x: 1, y: 2, z: 0}
     second:
       serializedVersion: 2
-      m_TileIndex: 0
-      m_TileSpriteIndex: 0
+      m_TileIndex: 5
+      m_TileSpriteIndex: 5
       m_TileMatrixIndex: 0
-      m_TileColorIndex: 0
+      m_TileColorIndex: 1
       m_TileObjectToInstantiateIndex: 65535
       dummyAlignment: 0
       m_AllTileFlags: 1073741825
@@ -2093,7 +2093,7 @@ Tilemap:
   m_AnimatedTiles: {}
   m_TileAssetArray:
   - serializedVersion: 2
-    m_RefCount: 1
+    m_RefCount: 0
     m_Data: {fileID: 11400000, guid: 04f15391a96f4c948972cc74dc0bd093, type: 2}
   - serializedVersion: 2
     m_RefCount: 6
@@ -2108,7 +2108,7 @@ Tilemap:
     m_RefCount: 16
     m_Data: {fileID: 11400000, guid: fe3bfbc46ae54fe2bf74a0a20ea1dd8f, type: 2}
   - serializedVersion: 2
-    m_RefCount: 5
+    m_RefCount: 6
     m_Data: {fileID: 11400000, guid: 32ed09c48f8d4547991c605b570314b3, type: 2}
   - serializedVersion: 2
     m_RefCount: 2
@@ -2148,7 +2148,7 @@ Tilemap:
     m_Data: {fileID: 11400000, guid: 790641e8113148b78e8805882b90cb26, type: 2}
   m_TileSpriteArray:
   - serializedVersion: 2
-    m_RefCount: 1
+    m_RefCount: 0
     m_Data: {fileID: 7482667652216324306, guid: 3fd0d20a398b1ea4e8ca504edd6f2d6c, type: 3}
   - serializedVersion: 2
     m_RefCount: 6
@@ -2163,7 +2163,7 @@ Tilemap:
     m_RefCount: 16
     m_Data: {fileID: 7778506384854364908, guid: 03f38f3ac2be4d7a9ec19e55eddeaf82, type: 3}
   - serializedVersion: 2
-    m_RefCount: 5
+    m_RefCount: 6
     m_Data: {fileID: 2892351104343077930, guid: 9bb9ca6731c641da814ea3551c55efb9, type: 3}
   - serializedVersion: 2
     m_RefCount: 2
@@ -2223,10 +2223,10 @@ Tilemap:
       e33: 1
   m_TileColorArray:
   - serializedVersion: 2
-    m_RefCount: 1
+    m_RefCount: 0
     m_Data: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   - serializedVersion: 2
-    m_RefCount: 87
+    m_RefCount: 88
     m_Data: {r: 1, g: 1, b: 1, a: 1}
   m_TileObjectToInstantiateArray: []
   m_AnimationFrameRate: 1
@@ -7456,7 +7456,7 @@ SpriteRenderer:
   m_Size: {x: 1, y: 1}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
 --- !u!4 &1258885867
