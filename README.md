@@ -1,4 +1,3 @@
-# Juego-FdV
 # BubuPop
 
 Juego de acción multijugador local en un tablero por casillas: coloca burbujas explosivas, rompe obstáculos, recoge power-ups y sé el último en pie.
