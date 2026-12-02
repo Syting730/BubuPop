@@ -126,9 +126,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnimacionBurbuja
   frames:
-  - {fileID: -6091981868995795899, guid: 2d14c0cd363d2654cb7f8fd709d7888e, type: 3}
-  - {fileID: 8275706362684260238, guid: bba6eaa46bd8d9f4f9163e15e185ae77, type: 3}
-  - {fileID: -2046063133621991348, guid: fa0ec1b95d2e6ec47a97557ab6652a7d, type: 3}
+  - {fileID: 21300000, guid: 2d14c0cd363d2654cb7f8fd709d7888e, type: 3}
+  - {fileID: 21300000, guid: bba6eaa46bd8d9f4f9163e15e185ae77, type: 3}
+  - {fileID: 21300000, guid: fa0ec1b95d2e6ec47a97557ab6652a7d, type: 3}
   tiempoExplosion: 2
   avisoFinal: 0.6
   velocidad: 4
