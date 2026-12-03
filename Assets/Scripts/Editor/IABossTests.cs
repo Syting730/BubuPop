@@ -265,7 +265,7 @@ public class IABossTests
 
         Llamar<object>(ia, "ActualizarMapa");
         Llamar<object>(ia, "DecidirModoBoss", origen);
-        Assert.That(ia.estado, Is.EqualTo(rivalEsIA ? "Persiguiendo a otra IA" : "Buscando paso"));
+        Assert.That(ia.estado, Is.EqualTo(rivalEsIA ? "Persiguiendo a otra IA" : "Persiguiendo al jugador"));
         if (rivalEsIA)
             Assert.That(ia.CasillaDestino, Is.EqualTo(derecha));
     }
