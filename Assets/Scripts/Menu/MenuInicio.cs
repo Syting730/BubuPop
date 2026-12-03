@@ -11,6 +11,9 @@ public class MenuInicio : MonoBehaviour
     [SerializeField] private GameObject panelJugadores;
     [SerializeField] private GameObject panelPersonaje;
 
+    [Tooltip("Pantalla del tutorial (Cómo jugar). Se abre con la burbuja ?")]
+    [SerializeField] private GameObject panelTutorial;
+
     [Header("Textos de los botones de la pantalla principal")]
     [SerializeField] private TMP_Text textoModo;
     [SerializeField] private TMP_Text textoJugadores;
@@ -53,6 +56,18 @@ public class MenuInicio : MonoBehaviour
     {
         EmpezarEleccionColores();
         MostrarPanel(panelPersonaje);
+    }
+
+    // Burbuja "?" de la pantalla principal
+    public void AbrirTutorial()
+    {
+        if (panelTutorial == null)
+        {
+            Debug.LogWarning("MenuInicio: falta asignar Panel Tutorial");
+            return;
+        }
+
+        MostrarPanel(panelTutorial);
     }
 
     public void VolverAlPrincipal()
@@ -288,5 +303,8 @@ public class MenuInicio : MonoBehaviour
         panelModo.SetActive(panel == panelModo);
         panelJugadores.SetActive(panel == panelJugadores);
         panelPersonaje.SetActive(panel == panelPersonaje);
+
+        if (panelTutorial != null)
+            panelTutorial.SetActive(panel == panelTutorial);
     }
 }
