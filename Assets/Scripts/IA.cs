@@ -65,6 +65,9 @@ public partial class IA : MonoBehaviour
     private Vector3Int[] direcciones =
         { Vector3Int.up, Vector3Int.down, Vector3Int.left, Vector3Int.right };
 
+    private static readonly Vector3Int[] Direcciones4 =
+        { Vector3Int.up, Vector3Int.down, Vector3Int.left, Vector3Int.right };
+    
     void Start()
     {
         if (numeroJugador <= GameSettings.HumanPlayers)
@@ -464,25 +467,54 @@ public partial class IA : MonoBehaviour
 
     bool Huir(Vector3Int casilla, bool evitarAtaqueBoss = false)
     {
-        Explorar(casilla, false, evitarAtaqueBoss);
+        Vector3Int paso = PasoDeHuida(casilla,
+            c => Libre(c) && !(evitarAtaqueBoss && peligroBoss.Contains(c)),
+            peligro);
 
-        Vector3Int mejor = Vector3Int.zero;
-        int mejorDistancia = int.MaxValue;
+        if (paso == Vector3Int.zero)
+            return false;
 
-        foreach (KeyValuePair<Vector3Int, int> par in distancia)
+        Mover(casilla, paso);
+        return true;
+    }
+
+    // Primer paso del camino más corto hasta una casilla fuera de 'peligro'
+    // (búsqueda en anchura). Vector3Int.zero si no hay ninguna.
+    // Es static para poder comprobarlo en los tests.
+    public static Vector3Int PasoDeHuida(Vector3Int inicio, System.Func<Vector3Int, bool> libre,
+                                         HashSet<Vector3Int> peligro, int maxPasos = 200)
+    {
+        Queue<Vector3Int> cola = new Queue<Vector3Int>();
+        Dictionary<Vector3Int, int> pasos = new Dictionary<Vector3Int, int>();
+        Dictionary<Vector3Int, Vector3Int> primero = new Dictionary<Vector3Int, Vector3Int>();
+
+        cola.Enqueue(inicio);
+        pasos[inicio] = 0;
+
+        while (cola.Count > 0)
         {
-            if (par.Value > 0 && !peligro.Contains(par.Key) && par.Value < mejorDistancia)
+            Vector3Int actual = cola.Dequeue();
+
+            // La primera casilla segura que aparece es la más cercana
+            if (actual != inicio && !peligro.Contains(actual))
+                return primero[actual];
+
+            if (pasos[actual] >= maxPasos)
+                continue;
+
+            foreach (Vector3Int d in Direcciones4)
             {
-                mejorDistancia = par.Value;
-                mejor = par.Key;
+                Vector3Int vecina = actual + d;
+                if (pasos.ContainsKey(vecina) || !libre(vecina))
+                    continue;
+
+                pasos[vecina] = pasos[actual] + 1;
+                primero[vecina] = (actual == inicio) ? d : primero[actual];
+                cola.Enqueue(vecina);
             }
         }
 
-        if (mejorDistancia == int.MaxValue)
-            return false;
-
-        Mover(casilla, primerPaso[mejor]);
-        return true;
+        return Vector3Int.zero;
     }
 
     bool TieneEscapatoria(Vector3Int casilla)
@@ -717,20 +749,28 @@ public partial class IA : MonoBehaviour
             ocupadas.Add(casillaBloqueada);
     }
 
-    void AñadirCruz(Vector3Int origen, HashSet<Vector3Int> casillas)
+     void AñadirCruz(Vector3Int origen, HashSet<Vector3Int> casillas)
     {
-        casillas.Add(origen);
+        casillas.UnionWith(CruzExplosion(origen, alcanceExplosion, muros, obstaculos));
+    }
 
-        foreach (Vector3Int d in direcciones)
+    // Casillas que alcanza una burbuja en 'origen' (static para los tests)
+    public static HashSet<Vector3Int> CruzExplosion(Vector3Int origen, int alcance,
+                                                    Tilemap muros, Tilemap obstaculos)
+    {
+        HashSet<Vector3Int> casillas = new HashSet<Vector3Int> { origen };
+
+        foreach (Vector3Int d in Direcciones4)
         {
-            for (int i = 1; i <= alcanceExplosion; i++)
+            for (int i = 1; i <= alcance; i++)
             {
                 Vector3Int c = origen + d * i;
                 if (muros.HasTile(c)) break;
                 casillas.Add(c);
-                if (obstaculos.HasTile(c)) break;
+                if (obstaculos != null && obstaculos.HasTile(c)) break;
             }
         }
+        return casillas;
     }
 
     bool Libre(Vector3Int casilla)

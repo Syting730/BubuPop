@@ -116,29 +116,34 @@ public class Fuego : MonoBehaviour
     }
 
     // Cruz desde el borde del volcán hasta que choca con un muro o un obstáculo
-    public List<Vector3Int> CasillasDeFuego()
+       public List<Vector3Int> CasillasDeFuego()
+    {
+        return CruzDeFuego(grid.WorldToCell(volcan.position), radioVolcan, muros, obstaculos);
+    }
+
+    // Cruz desde el borde del volcán hasta un muro o un obstáculo (static para los tests)
+    public static List<Vector3Int> CruzDeFuego(Vector3Int centro, int radioVolcan,
+                                               Tilemap muros, Tilemap obstaculos)
     {
         List<Vector3Int> casillas = new List<Vector3Int>();
-        Vector3Int centro = grid.WorldToCell(volcan.position);
 
         foreach (Vector3Int d in direcciones)
         {
-            // Límite de seguridad por si el tablero no tuviera borde
             for (int i = radioVolcan + 1; i < 50; i++)
             {
                 Vector3Int c = centro + d * i;
-
-                if (muros.HasTile(c))
-                    break;
-
-                if (obstaculos != null && obstaculos.HasTile(c))
-                    break;
-
+                if (muros.HasTile(c)) break;
+                if (obstaculos != null && obstaculos.HasTile(c)) break;
                 casillas.Add(c);
             }
         }
-
         return casillas;
+    }
+
+    // Una casilla quema solo si está en el fuego Y está avisada
+    public static bool Quema(Vector3Int casilla, List<Vector3Int> fuego, AvisoSuelo aviso)
+    {
+        return fuego.Contains(casilla) && aviso.EstaAvisada(casilla);
     }
 
     // Quita una vida (y puntos) a los jugadores que estén en el fuego.
@@ -151,7 +156,7 @@ public class Fuego : MonoBehaviour
                 continue;
 
             Vector3Int c = grid.WorldToCell(jugador.transform.position);
-            if (!casillas.Contains(c) || !aviso.EstaAvisada(c))
+            if (!Quema(c, casillas, aviso))
                 continue;
 
             // Con el escudo activo no le pasa nada
