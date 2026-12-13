@@ -18,6 +18,7 @@ public partial class IA
     private PlayerGlovePowerUp guanteBoss;
     private PlayerShieldPowerUps escudoBoss;
     private PlayerExtraBombPowerUp bombaExtraBoss;
+    private PlayerSkatePowerUp patinBoss;
     private Vector3Int origenTrayectoBoss;
     private float proximoAtaqueBoss;
     private float proximoAtaqueRival;
@@ -34,6 +35,7 @@ public partial class IA
         guanteBoss = guante;
         escudoBoss = GetComponentInChildren<PlayerShieldPowerUps>();
         bombaExtraBoss = GetComponentInChildren<PlayerExtraBombPowerUp>();
+        patinBoss = GetComponentInChildren<PlayerSkatePowerUp>();
         origenTrayectoBoss = casillaDestino;
         proximoAtaqueBoss = Time.time + 4f + numeroJugador * 2f;
 
@@ -196,6 +198,7 @@ public partial class IA
                 PowerUpPickup.TipoPowerUp.Guante => guanteBoss != null && guanteBoss.GuantesDisponibles == 0,
                 PowerUpPickup.TipoPowerUp.BombaExtra => bombaExtraBoss != null && bombPlacer != null &&
                                                        !bombPlacer.BombaExtraPendiente,
+                PowerUpPickup.TipoPowerUp.Patin => patinBoss != null && !patinBoss.PatinActivo,
                 _ => false
             };
 
@@ -266,7 +269,7 @@ public partial class IA
     private bool PuedeEscaparDeBurbuja(Vector3Int origen)
     {
         float paso = Mathf.Max(grid.cellSize.x, grid.cellSize.y);
-        float velocidad = movimiento.speed * factorVelocidad;
+        float velocidad = movimiento.VelocidadActual * factorVelocidad;
         int pasosDisponibles = Mathf.FloorToInt((tiempoExplosion - Time.fixedDeltaTime) * velocidad / paso);
         HashSet<Vector3Int> explosion = ExplosionBoss(origen);
         HashSet<Vector3Int> visitadas = new HashSet<Vector3Int> { origen };

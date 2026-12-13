@@ -109,6 +109,7 @@ GameObject:
   - component: {fileID: 1313298863084507060}
   - component: {fileID: 7984695170122180177}
   - component: {fileID: 7302931211876105965}
+  - component: {fileID: 7302931211876105966}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -352,3 +353,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerExtraBombPowerUp
   bombasExtraPorRecogida: 1
   capacidadMaximaBombas: 2
+--- !u!114 &7302931211876105966
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1264043348752207164}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eada2d0d8f544b53baf160ba0803802d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerSkatePowerUp
+  duracionPatin: 5
+  multiplicadorVelocidad: 1.5
+  spritePatin: {fileID: 21300000, guid: b79fc90b8f244df7a46a5c2985e0d96e, type: 3}

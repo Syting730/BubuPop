@@ -793,6 +793,8 @@ MonoBehaviour:
   suelo: {fileID: 673295873}
   murosFijos: {fileID: 470400505}
   obstaculosDestructibles: {fileID: 99315164}
+  activoEnPartida: 1
+  soloEsquinas: 0
   intervaloSegundos: 20
   powerUpsPorCiclo: 1
   maxPowerUpsEnMapa: 3
@@ -7255,6 +7257,8 @@ MonoBehaviour:
   suelo: {fileID: 673295873}
   murosFijos: {fileID: 470400505}
   obstaculosDestructibles: {fileID: 99315164}
+  activoEnPartida: 1
+  soloEsquinas: 0
   intervaloSegundos: 20
   powerUpsPorCiclo: 1
   maxPowerUpsEnMapa: 3
@@ -9072,6 +9076,7 @@ MonoBehaviour:
   spriteGuante: {fileID: 6552887336232023551, guid: a7fc46e65ff1ac34190c621a61791ca3, type: 3}
   spriteEscudo: {fileID: -3803196367135801590, guid: f2a7231ddd5744749824d9105df9a404, type: 3}
   spriteBurbujaExtra: {fileID: -9967498257215435, guid: eec7c4d18381f5e49b09b857b603016d, type: 3}
+  spritePatin: {fileID: 21300000, guid: b79fc90b8f244df7a46a5c2985e0d96e, type: 3}
 --- !u!114 &2000067402
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9089,6 +9094,7 @@ MonoBehaviour:
   spriteGuante: {fileID: 6552887336232023551, guid: a7fc46e65ff1ac34190c621a61791ca3, type: 3}
   spriteEscudo: {fileID: -3803196367135801590, guid: f2a7231ddd5744749824d9105df9a404, type: 3}
   spriteBurbujaExtra: {fileID: -9967498257215435, guid: eec7c4d18381f5e49b09b857b603016d, type: 3}
+  spritePatin: {fileID: 21300000, guid: b79fc90b8f244df7a46a5c2985e0d96e, type: 3}
 --- !u!114 &2000067403
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9106,6 +9112,7 @@ MonoBehaviour:
   spriteGuante: {fileID: 6552887336232023551, guid: a7fc46e65ff1ac34190c621a61791ca3, type: 3}
   spriteEscudo: {fileID: -3803196367135801590, guid: f2a7231ddd5744749824d9105df9a404, type: 3}
   spriteBurbujaExtra: {fileID: -9967498257215435, guid: eec7c4d18381f5e49b09b857b603016d, type: 3}
+  spritePatin: {fileID: 21300000, guid: b79fc90b8f244df7a46a5c2985e0d96e, type: 3}
 --- !u!114 &2000067404
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9123,6 +9130,7 @@ MonoBehaviour:
   spriteGuante: {fileID: 6552887336232023551, guid: a7fc46e65ff1ac34190c621a61791ca3, type: 3}
   spriteEscudo: {fileID: -3803196367135801590, guid: f2a7231ddd5744749824d9105df9a404, type: 3}
   spriteBurbujaExtra: {fileID: -9967498257215435, guid: eec7c4d18381f5e49b09b857b603016d, type: 3}
+  spritePatin: {fileID: 21300000, guid: b79fc90b8f244df7a46a5c2985e0d96e, type: 3}
 --- !u!1 &2003231637
 GameObject:
   m_ObjectHideFlags: 0
@@ -9384,6 +9392,8 @@ MonoBehaviour:
   suelo: {fileID: 673295873}
   murosFijos: {fileID: 470400505}
   obstaculosDestructibles: {fileID: 99315164}
+  activoEnPartida: 1
+  soloEsquinas: 0
   intervaloSegundos: 20
   powerUpsPorCiclo: 1
   maxPowerUpsEnMapa: 3
@@ -9557,6 +9567,60 @@ MonoBehaviour:
   distanciaPowerUp: 5
   preferenciaHumanos: 6
   estado: 
+--- !u!1 &906880120001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 906880120003}
+  - component: {fileID: 906880120002}
+  m_Layer: 0
+  m_Name: SpawnerPatin
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &906880120002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 906880120001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a780709419fbe143a745b1f0c3656e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PowerUpSpawner
+  prefabPowerUp: {fileID: 1644503856115824997, guid: 4134072878f64588a9d31a5fa4aa10ee, type: 3}
+  grid: {fileID: 900570083}
+  suelo: {fileID: 673295873}
+  murosFijos: {fileID: 470400505}
+  obstaculosDestructibles: {fileID: 99315164}
+  activoEnPartida: 1
+  soloEsquinas: 0
+  intervaloSegundos: 20
+  powerUpsPorCiclo: 1
+  maxPowerUpsEnMapa: 1
+--- !u!4 &906880120003
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 906880120001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -9581,3 +9645,4 @@ SceneRoots:
   - {fileID: 2096890594}
   - {fileID: 1343550183}
   - {fileID: 1077695171}
+  - {fileID: 906880120003}
