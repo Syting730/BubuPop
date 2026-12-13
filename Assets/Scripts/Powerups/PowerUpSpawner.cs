@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -17,6 +16,12 @@ public class PowerUpSpawner : MonoBehaviour
     [SerializeField] private Tilemap obstaculosDestructibles;
 
     [Header("Aparición de power-ups")]
+    [Tooltip("Permite que este tipo de power-up aparezca en la partida.")]
+    [SerializeField] private bool activoEnPartida = true;
+
+    [Tooltip("Limita la aparición a las zonas de 3 × 3 casillas en las cuatro esquinas.")]
+    [SerializeField] private bool soloEsquinas;
+
     [SerializeField, Min(1f)] private float intervaloSegundos = 20f;
 
     [FormerlySerializedAs("escudosPorCiclo")]
@@ -28,6 +33,9 @@ public class PowerUpSpawner : MonoBehaviour
     private readonly List<GameObject> powerUpsActivos =
         new List<GameObject>();
     private BossEnTablero boss;
+    private float proximaAparicion;
+    private int primerFrameDeAparicion;
+    private const int TamanoZonaEsquina = 3;
 
     private void Start()
     {
@@ -46,31 +54,55 @@ public class PowerUpSpawner : MonoBehaviour
         }
 
         boss = FindAnyObjectByType<BossEnTablero>();
-        StartCoroutine(CicloAparicion());
+        primerFrameDeAparicion = Time.frameCount + 1;
     }
 
-    private IEnumerator CicloAparicion()
+    private void Update()
     {
-        yield return null;
-
-        while (true)
+        if (!activoEnPartida)
         {
-            powerUpsActivos.RemoveAll(powerUp => powerUp == null);
-
-            int espaciosLibres =
-                maxPowerUpsEnMapa - powerUpsActivos.Count;
-
-            int cantidadACrear =
-                Mathf.Min(powerUpsPorCiclo, espaciosLibres);
-
-            for (int i = 0; i < cantidadACrear; i++)
-            {
-                if (!CrearPowerUpEnCasillaAleatoria())
-                    break;
-            }
-
-            yield return new WaitForSeconds(intervaloSegundos);
+            RetirarPowerUps();
+            return;
         }
+
+        if (Time.frameCount < primerFrameDeAparicion || Time.time < proximaAparicion)
+            return;
+
+        powerUpsActivos.RemoveAll(powerUp => powerUp == null);
+        int espaciosLibres = maxPowerUpsEnMapa - powerUpsActivos.Count;
+        int cantidadACrear = Mathf.Min(powerUpsPorCiclo, espaciosLibres);
+
+        proximaAparicion = Time.time + intervaloSegundos;
+        for (int i = 0; i < cantidadACrear; i++)
+        {
+            if (CrearPowerUpEnCasillaAleatoria())
+                continue;
+
+            if (soloEsquinas)
+                proximaAparicion = Time.time + 1f;
+
+            break;
+        }
+    }
+
+    private void OnDisable()
+    {
+        RetirarPowerUps();
+    }
+
+    private void RetirarPowerUps()
+    {
+        foreach (GameObject powerUp in powerUpsActivos)
+        {
+            if (powerUp != null)
+            {
+                powerUp.SetActive(false);
+                Destroy(powerUp);
+            }
+        }
+
+        powerUpsActivos.Clear();
+        proximaAparicion = 0f;
     }
 
     private bool CrearPowerUpEnCasillaAleatoria()
@@ -87,15 +119,15 @@ public class PowerUpSpawner : MonoBehaviour
 
         foreach (Vector3Int casilla in limites.allPositionsWithin)
         {
-            if (!casillasOcupadas.Contains(casilla) && CasillaDisponible(casilla))
+            if ((!soloEsquinas || EstaEnUnaEsquina(casilla, limites)) &&
+                !casillasOcupadas.Contains(casilla) && CasillaDisponible(casilla))
                 casillasLibres.Add(casilla);
         }
 
         if (casillasLibres.Count == 0)
         {
-            Debug.LogWarning(
-                "PowerUpSpawner: no encontró una casilla libre."
-            );
+            if (!soloEsquinas)
+                Debug.LogWarning("PowerUpSpawner: no encontró una casilla libre.");
 
             return false;
         }
@@ -115,6 +147,15 @@ public class PowerUpSpawner : MonoBehaviour
 
         powerUpsActivos.Add(powerUp);
         return true;
+    }
+
+    private static bool EstaEnUnaEsquina(Vector3Int casilla, BoundsInt limites)
+    {
+        bool cercaDeLado = casilla.x - limites.xMin < TamanoZonaEsquina ||
+                           limites.xMax - 1 - casilla.x < TamanoZonaEsquina;
+        bool cercaDeExtremo = casilla.y - limites.yMin < TamanoZonaEsquina ||
+                              limites.yMax - 1 - casilla.y < TamanoZonaEsquina;
+        return cercaDeLado && cercaDeExtremo;
     }
 
     private bool CasillaDisponible(Vector3Int casilla)

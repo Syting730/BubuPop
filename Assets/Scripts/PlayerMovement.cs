@@ -12,6 +12,8 @@ public class PlayerMovement : MonoBehaviour
     }
 
     public float speed = 5f;
+    public float VelocidadActual => speed * MultiplicadorPatin;
+    internal float MultiplicadorPatin { get; set; } = 1f;
 
     [Header("Controles")]
     public ControlScheme controls = ControlScheme.InputActions;
@@ -109,7 +111,7 @@ public class PlayerMovement : MonoBehaviour
         if (dir.x != 0 && dir.y != 0)
             dir.y = 0;
 
-        Vector2 velocidad = dir * speed;
+        Vector2 velocidad = dir * VelocidadActual;
 
         Vector2 centro = grid.GetCellCenterWorld(grid.WorldToCell(rb.position));
 

@@ -120,7 +120,7 @@ public partial class IA : MonoBehaviour
 
         Vector2 destino = Centro(casillaDestino);
         Vector2 nuevaPos = Vector2.MoveTowards(rb.position, destino,
-                                       movimiento.speed * factorVelocidad * Time.fixedDeltaTime);
+                                       movimiento.VelocidadActual * factorVelocidad * Time.fixedDeltaTime);
         rb.MovePosition(nuevaPos);
         rb.linearVelocity = Vector2.zero;
 
@@ -303,8 +303,8 @@ public partial class IA : MonoBehaviour
         List<Vector3Int> baseRival = CasillasBaseDe(diamante.IndicePortador);
         List<Vector3Int> camino = CaminoDelPortador(casillaPortador, baseRival);
 
-        float miVelocidad = movimiento.speed * factorVelocidad;
-        float suVelocidad = portador.GetComponent<PlayerMovement>().speed;
+        float miVelocidad = movimiento.VelocidadActual * factorVelocidad;
+        float suVelocidad = portador.GetComponent<PlayerMovement>().VelocidadActual;
         IA iaPortador = portador.GetComponent<IA>();
         if (iaPortador != null && iaPortador.enabled)
             suVelocidad *= iaPortador.factorVelocidad;

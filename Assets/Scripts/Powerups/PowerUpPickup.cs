@@ -6,7 +6,8 @@ public class PowerUpPickup : MonoBehaviour
     {
         Escudo,
         Guante,
-        BombaExtra
+        BombaExtra,
+        Patin
     }
 
     [SerializeField] private TipoPowerUp tipo = TipoPowerUp.Escudo;
@@ -61,6 +62,11 @@ public class PowerUpPickup : MonoBehaviour
                 return;
 
             recogidaCorrecta = bombaExtra.RecogerBombaExtra();
+        }
+        else if (tipo == TipoPowerUp.Patin)
+        {
+            PlayerSkatePowerUp patin = other.GetComponentInParent<PlayerSkatePowerUp>();
+            recogidaCorrecta = patin != null && patin.ActivarPatin();
         }
 
         if (recogidaCorrecta)
