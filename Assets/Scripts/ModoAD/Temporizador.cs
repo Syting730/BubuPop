@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.UI;
 
 public class Temporizador : MonoBehaviour
 {
@@ -14,6 +15,12 @@ public class Temporizador : MonoBehaviour
     [SerializeField, Min(0)] private int segundosAviso = 10;
     [SerializeField] private Color colorNormal = Color.white;
     [SerializeField] private Color colorAviso = new Color(1f, 0.25f, 0.25f);
+
+    [Header("Fondo del cronómetro (opcional)")]
+    [Tooltip("Image del fondo. Cambia a 'Fondo Aviso' cuando queda poco tiempo")]
+    [SerializeField] private Image fondo;
+    [SerializeField] private Sprite fondoNormal;
+    [SerializeField] private Sprite fondoAviso;
 
     [Header("Fin de partida")]
     [Tooltip("Si se deja vacio, se busca solo en la escena")]
@@ -81,6 +88,9 @@ public class Temporizador : MonoBehaviour
 
         bool aviso = tiempoRestante <= segundosAviso && tiempoRestante > 0f;
         texto.color = aviso ? colorAviso : colorNormal;
+
+        if (fondo != null && fondoNormal != null && fondoAviso != null)
+            fondo.sprite = aviso ? fondoAviso : fondoNormal;
 
         if (aviso)
         {
