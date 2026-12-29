@@ -729,9 +729,11 @@ MonoBehaviour:
   anchoCentro: 0.95
   anchoLlevado: 0.6
   anchoSuelo: 0.75
-  anchoPedestal: 0.8
-  alturaEnPedestal: 0.3
+  anchoPedestal: 1
+  alturaEnPedestal: 0.41
   alturaPedestal: -0.13
+  bloquearPedestal: 1
+  zonaCogerEnCentro: 1.6
   ordenPedestal: 2
   ordenEnSuelo: 6
   ordenLlevado: 10
@@ -849,14 +851,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 244720705}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0.38268343, w: 0.92387956}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 2.5, y: -0.5, z: 0}
   m_LocalScale: {x: 0.6, y: 0.6, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1820041715}
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 45}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &271743414
 GameObject:
   m_ObjectHideFlags: 0
@@ -10053,7 +10055,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 9174770764241007642, guid: 16d2c99f0bbb361419462e4ad9e4381c, type: 3}
+  m_Sprite: {fileID: 7236636937562497306, guid: 150229a0e2d8f0b49a4a58afdc6a18db, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -10789,6 +10791,7 @@ MonoBehaviour:
   suelo: {fileID: 0}
   murosFijos: {fileID: 0}
   obstaculos: {fileID: 0}
+  diamante: {fileID: 0}
   intervalo: 6
   maximo: 3
   spriteCristal: {fileID: -3078083934616155285, guid: 5ecf85b9d5824754a815f7620b37d78e, type: 3}
