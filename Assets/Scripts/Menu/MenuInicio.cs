@@ -188,7 +188,7 @@ public class MenuInicio : MonoBehaviour
     private void ActualizarTituloColor()
     {
         tituloColor.text = "Jugador " + (jugadorEligiendo + 1) +
-                           ": elige tu color";
+                           ": elige tu personaje";
     }
 
     private void ActualizarPrincipal()
@@ -214,18 +214,18 @@ public class MenuInicio : MonoBehaviour
 
         if (personajeElegido)
         {
-            string texto = "Colores:";
+            string texto = GameSettings.HumanPlayers > 1 ? "Personajes:" : "Personaje:";
             for (int i = 0; i < GameSettings.HumanPlayers; i++)
             {
                 if (i > 0)
                     texto += " ·";
-                texto += " J" + (i + 1) + " " + GameSettings.PlayerColors[i];
+                texto += " " + GameSettings.NombrePersonaje(GameSettings.PlayerColors[i]);
             }
             textoPersonaje.text = texto;
         }
         else
         {
-            textoPersonaje.text = "Color del personaje: —";
+            textoPersonaje.text = "Personaje: —";
         }
 
         botonPersonaje.interactable = jugadoresElegidos;
@@ -262,6 +262,15 @@ public class MenuInicio : MonoBehaviour
 
             if (etiqueta != null)
             {
+                // En el cartel sale el nombre del personaje, no el color
+                etiqueta.text = GameSettings.NombrePersonaje((GameSettings.PlayerColor)c);
+                etiqueta.color = GameSettings.ColorTexto((GameSettings.PlayerColor)c);
+                // Letras mas gordas y con borde negro grueso para que se lea
+                etiqueta.fontSize *= 1.25f;
+                etiqueta.outlineColor = new Color(0.05f, 0.05f, 0.08f, 1f);
+                etiqueta.outlineWidth = 0.28f;
+                etiqueta.fontMaterial.SetFloat("_FaceDilate", 0.1f);
+
                 RectTransform rtTexto = etiqueta.rectTransform;
                 rtTexto.anchorMin = new Vector2(0f, 0f);
                 rtTexto.anchorMax = new Vector2(1f, 0.25f);

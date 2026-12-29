@@ -2,7 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
-
+using System.Collections.Generic;
 public class PartidaManager : MonoBehaviour
 {
     [Header("Jugadores (en orden: J1, J2, J3, J4)")]
@@ -13,6 +13,11 @@ public class PartidaManager : MonoBehaviour
     [Header("Pantalla de fin de partida")]
     [SerializeField] private GameObject panelFin;
     [SerializeField] private TMP_Text textoGanador;
+    [SerializeField] private CelebracionFin celebracion;
+
+    [Header("Flecha y nombre encima de cada jugador")]
+    [SerializeField] private Sprite flechaJugador;
+    [SerializeField] private TMP_FontAsset fuenteNombres;
 
     [Header("Pausa")]
     [SerializeField] private GameObject panelPausa;
@@ -61,6 +66,9 @@ public class PartidaManager : MonoBehaviour
             aspecto = jugadores[i].AddComponent<AspectoPersonaje>();
 
         aspecto.Poner(color);
+
+        // Flecha + nombre encima de la cabeza (tarjetas #054 y #064)
+        EtiquetaJugador.Poner(jugadores[i], color, flechaJugador, fuenteNombres);
     }
 
     private bool EsIA(int i)
@@ -165,7 +173,7 @@ public class PartidaManager : MonoBehaviour
 
         if (vivos == 1)
         {
-            TerminarPartida("¡Gana " + NombreJugador(ultimoVivo) + "!");
+            TerminarPartida("¡Gana " + NombreJugador(ultimoVivo) + "!", ultimoVivo);
         }
         else if (vivos == 0)
         {
@@ -196,7 +204,7 @@ public class PartidaManager : MonoBehaviour
 
         // 2. Juntar todos los que tienen ese maximo
         string nombres = "";
-        int cuantos = 0;
+        List<int> ganadores = new List<int>();
 
         for (int i = 0; i < jugadores.Length; i++)
         {
@@ -206,21 +214,21 @@ public class PartidaManager : MonoBehaviour
             if (VidasDe(i) != maxVidas)
                 continue;
 
-            if (cuantos > 0)
+            if (ganadores.Count > 0)
                 nombres += " y ";
             nombres += NombreJugador(i);
-            cuantos++;
+            ganadores.Add(i);
         }
 
         string motivo = "No quedan jugadores reales";
         string vidasTexto = maxVidas == 1 ? " vida" : " vidas";
 
-        if (cuantos == 1)
+        if (ganadores.Count == 1)
             TerminarPartida(motivo + "\n¡Gana " + nombres +
-                            " con " + maxVidas + vidasTexto + "!");
+                            " con " + maxVidas + vidasTexto + "!", ganadores.ToArray());
         else
             TerminarPartida(motivo + "\n¡Empate entre " + nombres +
-                            " con " + maxVidas + vidasTexto + "!");
+                            " con " + maxVidas + vidasTexto + "!", ganadores.ToArray());
     }
 
     private int VidasDe(int i)
@@ -251,36 +259,48 @@ public class PartidaManager : MonoBehaviour
     // Gana quien tenga mas puntos (puntos del Boss o del Diamante)
     private void TerminarPorPuntos(string motivo)
     {
-        int ganador;
-        int puntosGanador;
-
         PuntosBoss puntosBoss = FindAnyObjectByType<PuntosBoss>();
         PuntosAD puntosAD = FindAnyObjectByType<PuntosAD>();
 
-        if (puntosBoss != null)
-        {
-            ganador = puntosBoss.Ganador();
-            puntosGanador = ganador >= 0 ? puntosBoss.GetPuntos(ganador) : 0;
-        }
-        else if (puntosAD != null)
-        {
-            ganador = puntosAD.Ganador();
-            puntosGanador = ganador >= 0 ? puntosAD.GetPuntos(ganador) : 0;
-        }
-        else
+        if (puntosBoss == null && puntosAD == null)
         {
             TerminarPartida(motivo);
             return;
         }
 
-        if (ganador < 0)
-            TerminarPartida(motivo + "\n¡Empate!");
+        // 1. Buscar los puntos mas altos
+        int maxPuntos = -1;
+        for (int i = 0; i < jugadores.Length; i++)
+        {
+            if (jugadores[i] == null)
+                continue;
+
+            int p = puntosBoss != null ? puntosBoss.GetPuntos(i) : puntosAD.GetPuntos(i);
+            if (p > maxPuntos)
+                maxPuntos = p;
+        }
+
+        // 2. Juntar a todos los que tienen esos puntos (si son varios, empate)
+        List<int> ganadores = new List<int>();
+        for (int i = 0; i < jugadores.Length; i++)
+        {
+            if (jugadores[i] == null)
+                continue;
+
+            int p = puntosBoss != null ? puntosBoss.GetPuntos(i) : puntosAD.GetPuntos(i);
+            if (p == maxPuntos)
+                ganadores.Add(i);
+        }
+
+        if (ganadores.Count != 1)
+            TerminarPartida(motivo + "\n¡Empate!", ganadores.ToArray());
         else
-            TerminarPartida(motivo + "\n¡Gana " + NombreJugador(ganador) +
-                            " con " + puntosGanador + " puntos!");
+            TerminarPartida(motivo + "\n¡Gana " + NombreJugador(ganadores[0]) +
+                            " con " + maxPuntos + " puntos!", ganadores.ToArray());
     }
 
-    private void TerminarPartida(string mensaje)
+    // ganadores: los jugadores que salen celebrando (vacio = nadie)
+    private void TerminarPartida(string mensaje, params int[] ganadores)
     {
         partidaTerminada = true;
 
@@ -294,18 +314,38 @@ public class PartidaManager : MonoBehaviour
         if (textoGanador != null)
             textoGanador.text = mensaje;
 
+        if (celebracion != null)
+        {
+            // Debajo del nombre de cada ganador: sus puntos (o sus vidas en el clasico)
+            string[] textos = new string[ganadores.Length];
+            for (int k = 0; k < ganadores.Length; k++)
+                textos[k] = TextoResultado(ganadores[k]);
+            celebracion.Mostrar(ganadores, textos);
+        }
+
         if (botonPausa != null)
             botonPausa.SetActive(false);
     }
 
+    // Nombre del personaje del jugador: Flami, Chispi, Gotti o Broti (tarjeta #054)
     private string NombreJugador(int i)
     {
-        string nombre = "Jugador " + (i + 1);
+        return GameSettings.NombrePersonaje(GameSettings.ColorDe(i));
+    }
 
-        if (GameSettings.SettingsChosen)
-            nombre += " (" + GameSettings.PlayerColors[i] + ")";
+    // "98 pts" en los modos con puntos, "2 vidas" en el clasico
+    private string TextoResultado(int i)
+    {
+        PuntosBoss puntosBoss = FindAnyObjectByType<PuntosBoss>();
+        if (puntosBoss != null)
+            return puntosBoss.GetPuntos(i) + " pts";
 
-        return nombre;
+        PuntosAD puntosAD = FindAnyObjectByType<PuntosAD>();
+        if (puntosAD != null)
+            return puntosAD.GetPuntos(i) + " pts";
+
+        int vidas = VidasDe(i);
+        return vidas + (vidas == 1 ? " vida" : " vidas");
     }
 
     public void VolverAJugar()
