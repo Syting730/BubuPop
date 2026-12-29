@@ -32,6 +32,70 @@ public class Diamante : MonoBehaviour
              "conectado). -1 = ese jugador no usa mando")]
     [SerializeField] private int[] mandoDeJugador = { 0, 1, 2, 3 };
 
+    // ---------- Arte (tarjeta: arte del diamante y los cristales) ----------
+    public enum Aspecto { Centro, Llevado, Suelo }
+
+    [Header("Arte del diamante")]
+    [Tooltip("Hijo con el dibujo del diamante. Dentro lleva el Halo")]
+    [SerializeField] private SpriteRenderer dibujo;
+
+    [Tooltip("Pedestal de hielo. Se queda siempre en la casilla central")]
+    [SerializeField] private SpriteRenderer pedestal;
+
+    [Tooltip("Ancho del dibujo, en casillas, según dónde esté el diamante")]
+    [SerializeField, Range(0.1f, 2f)] private float anchoCentro = 0.95f;
+    [SerializeField, Range(0.1f, 2f)] private float anchoLlevado = 0.6f;
+    [SerializeField, Range(0.1f, 2f)] private float anchoSuelo = 0.75f;
+    [SerializeField, Range(0.1f, 2f)] private float anchoPedestal = 0.8f;
+
+    [Tooltip("Altura (en casillas) del diamante sobre el centro de la casilla cuando está en el pedestal")]
+    [SerializeField] private float alturaEnPedestal = 0.28f;
+
+    [Tooltip("Altura (en casillas) del centro del pedestal respecto al centro de la casilla")]
+    [SerializeField] private float alturaPedestal = -0.2f;
+
+    [Header("Pedestal sólido")]
+    [Tooltip("El pedestal no se puede atravesar (lleva un muro del tamaño de la casilla)")]
+    [SerializeField] private bool bloquearPedestal = true;
+
+    [Tooltip("Tamaño (en casillas) de la zona para coger el diamante del pedestal. " +
+             "Más de 1 = se coge desde la casilla de al lado")]
+    [SerializeField, Range(1f, 3f)] private float zonaCogerEnCentro = 1.6f;
+
+    [Header("Orden de dibujo (los jugadores usan 3)")]
+    [SerializeField] private int ordenPedestal = 2;
+    [SerializeField] private int ordenEnSuelo = 6;
+    [SerializeField] private int ordenLlevado = 10;
+
+    private SpriteRenderer cuadradoViejo;
+    private Aspecto aspectoActual = Aspecto.Centro;
+    private BoxCollider2D zonaCoger;
+    private Vector2 tamanoZonaOriginal = Vector2.one;
+    private Vector3Int celdaCentro;
+    private bool centroColocado = false;
+
+    public Vector3Int CeldaCentro
+    {
+        get { return celdaCentro; }
+    }
+
+    // La casilla del pedestal (solo si hay pedestal y ya está colocado)
+    public bool EsCasillaDelPedestal(Vector3Int celda)
+    {
+        return pedestal != null && centroColocado && celda == celdaCentro;
+    }
+
+    // Casilla que no se puede pisar (para la IA)
+    public bool BloqueaCasilla(Vector3Int celda)
+    {
+        return bloquearPedestal && EsCasillaDelPedestal(celda);
+    }
+
+    public Aspecto AspectoActual
+    {
+        get { return aspectoActual; }
+    }
+
     private Vector3 posicionCentro;
     private GameObject portador;
     private int indicePortador = -1;
@@ -65,7 +129,142 @@ public class Diamante : MonoBehaviour
     {
         bases = FindObjectsByType<Base>();
         puntos = FindAnyObjectByType<PuntosAD>();
+
+        // El cuadrado azul de antes deja de verse si ya hay dibujo nuevo
+        cuadradoViejo = GetComponent<SpriteRenderer>();
+        if (cuadradoViejo == dibujo)
+            cuadradoViejo = null;
+        if (dibujo != null && cuadradoViejo != null)
+            cuadradoViejo.enabled = false;
+
+        // El objeto estaba girado 45° (cuando era un cuadrado puesto de rombo):
+        // con el dibujo nuevo tiene que ir derecho
+        if (dibujo != null)
+            transform.rotation = Quaternion.identity;
+
+        zonaCoger = GetComponent<BoxCollider2D>();
+        if (zonaCoger != null)
+            tamanoZonaOriginal = zonaCoger.size;
+
         ColocarEnCentro();
+    }
+
+    private void LateUpdate()
+    {
+        ActualizarAspecto();
+    }
+
+    private float TamanoCasilla()
+    {
+        if (suelo != null && suelo.layoutGrid != null)
+            return suelo.layoutGrid.cellSize.x;
+
+        return 1f;
+    }
+
+    // Cambia el tamaño, la altura y el orden del dibujo según dónde esté
+    public void ActualizarAspecto()
+    {
+        if (dibujo == null)
+            return;
+
+        float casilla = TamanoCasilla();
+        float ancho;
+        float altura = 0f;
+        int orden;
+
+        if (portador != null)
+        {
+            aspectoActual = Aspecto.Llevado;
+            ancho = anchoLlevado;
+            orden = ordenLlevado;
+        }
+        else if ((transform.position - posicionCentro).sqrMagnitude < 0.0001f)
+        {
+            aspectoActual = Aspecto.Centro;
+            ancho = anchoCentro;
+            altura = alturaEnPedestal;
+            orden = ordenEnSuelo;
+        }
+        else
+        {
+            aspectoActual = Aspecto.Suelo;
+            ancho = anchoSuelo;
+            orden = ordenEnSuelo;
+        }
+
+        Escalar(dibujo.transform, dibujo.sprite, ancho * casilla);
+        dibujo.transform.rotation = Quaternion.identity; // siempre derecho
+
+        // En el pedestal se coge desde la casilla de al lado
+        if (zonaCoger != null)
+        {
+            bool enPedestal = aspectoActual == Aspecto.Centro && pedestal != null && bloquearPedestal;
+            zonaCoger.size = enPedestal
+                ? EnLocal(Vector2.one * zonaCogerEnCentro * casilla, transform)
+                : tamanoZonaOriginal;
+        }
+
+        float escalaY = Mathf.Approximately(transform.lossyScale.y, 0f) ? 1f : transform.lossyScale.y;
+        dibujo.transform.localPosition = new Vector3(0f, altura * casilla / escalaY, 0f);
+
+        dibujo.sortingOrder = orden;
+        foreach (SpriteRenderer hijo in dibujo.GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            if (hijo != dibujo)
+                hijo.sortingOrder = orden - 1; // el halo, detrás del diamante
+        }
+    }
+
+    private void ColocarPedestal()
+    {
+        if (pedestal == null)
+            return;
+
+        float casilla = TamanoCasilla();
+        pedestal.transform.position = posicionCentro + new Vector3(0f, alturaPedestal * casilla, 0f);
+        Escalar(pedestal.transform, pedestal.sprite, anchoPedestal * casilla);
+        pedestal.transform.rotation = Quaternion.identity;
+        pedestal.sortingOrder = ordenPedestal;
+
+        // Muro: ocupa justo la casilla central
+        BoxCollider2D muro = pedestal.GetComponent<BoxCollider2D>();
+        if (!bloquearPedestal)
+        {
+            if (muro != null)
+                muro.enabled = false;
+            return;
+        }
+
+        if (muro == null)
+            muro = pedestal.gameObject.AddComponent<BoxCollider2D>();
+
+        muro.enabled = true;
+        muro.isTrigger = false;
+        muro.size = EnLocal(new Vector2(casilla * 0.98f, casilla * 0.98f), pedestal.transform);
+        muro.offset = EnLocal(new Vector2(0f, -alturaPedestal * casilla), pedestal.transform);
+    }
+
+    // Pasa un tamaño en unidades del mundo a unidades locales del objeto
+    private static Vector2 EnLocal(Vector2 mundo, Transform t)
+    {
+        Vector3 e = t.lossyScale;
+        float x = Mathf.Approximately(e.x, 0f) ? 1f : Mathf.Abs(e.x);
+        float y = Mathf.Approximately(e.y, 0f) ? 1f : Mathf.Abs(e.y);
+        return new Vector2(mundo.x / x, mundo.y / y);
+    }
+
+    // Escala el objeto para que su dibujo mida 'ancho' unidades de ancho
+    private static void Escalar(Transform t, Sprite sprite, float ancho)
+    {
+        if (sprite == null || sprite.bounds.size.x <= 0f)
+            return;
+
+        float k = ancho / sprite.bounds.size.x;
+        Vector3 padre = t.parent != null ? t.parent.lossyScale : Vector3.one;
+        float px = Mathf.Approximately(padre.x, 0f) ? 1f : padre.x;
+        float py = Mathf.Approximately(padre.y, 0f) ? 1f : padre.y;
+        t.localScale = new Vector3(k / px, k / py, 1f);
     }
 
     public void ColocarEnCentro()
@@ -78,7 +277,11 @@ public class Diamante : MonoBehaviour
             0);
 
         posicionCentro = suelo.GetCellCenterWorld(centro);
+        celdaCentro = centro;
+        centroColocado = true;
         transform.position = posicionCentro;
+        ColocarPedestal();
+        ActualizarAspecto();
 
         Debug.Log("Diamante colocado en la casilla central " + centro);
     }
@@ -255,6 +458,10 @@ public class Diamante : MonoBehaviour
 
         foreach (Collider2D c in GetComponentsInChildren<Collider2D>())
             c.enabled = visible;
+
+        // El cuadrado de antes no vuelve a salir
+        if (dibujo != null && cuadradoViejo != null)
+            cuadradoViejo.enabled = false;
     }
 
     public void Soltar()

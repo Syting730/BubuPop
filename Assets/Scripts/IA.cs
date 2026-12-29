@@ -200,11 +200,11 @@ public partial class IA : MonoBehaviour
             {
                 List<Vector3Int> destinos = metaEsJugador
                     ? CasillasDeAtaque(meta)
-                    : new List<Vector3Int> { meta };
+                    : DestinosDiamante(meta);
 
-                if (metaEsJugador && destinos.Contains(casilla))
+                if (destinos.Contains(casilla))
                 {
-                    estado = "Esperando para atacar";
+                    estado = metaEsJugador ? "Esperando para atacar" : "Esperando el diamante";
                     if (Esperar()) return;
                 }
                 else
@@ -780,7 +780,22 @@ public partial class IA : MonoBehaviour
                !muros.HasTile(casilla) &&
                !obstaculos.HasTile(casilla) &&
                !casillasBurbujas.Contains(casilla) &&
-               !ocupadas.Contains(casilla);
+               !ocupadas.Contains(casilla) &&
+               (diamante == null || !diamante.BloqueaCasilla(casilla));
+    }
+
+    // Modo Diamante: el pedestal no se puede pisar, así que el diamante
+    // del centro se coge desde una de las 4 casillas de al lado
+    List<Vector3Int> DestinosDiamante(Vector3Int meta)
+    {
+        if (diamante == null || !diamante.BloqueaCasilla(meta))
+            return new List<Vector3Int> { meta };
+
+        List<Vector3Int> lado = new List<Vector3Int>();
+        foreach (Vector3Int d in Direcciones4)
+            lado.Add(meta + d);
+
+        return lado;
     }
 
     int Manhattan(Vector3Int a, Vector3Int b)
