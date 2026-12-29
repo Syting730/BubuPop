@@ -7240,6 +7240,7 @@ GameObject:
   - component: {fileID: 1418907425}
   - component: {fileID: 1418907424}
   - component: {fileID: 2000067402}
+  - component: {fileID: 2000067406}
   m_Layer: 5
   m_Name: Heart2
   m_TagString: Untagged
@@ -7301,7 +7302,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -170, y: 50}
+  m_AnchoredPosition: {x: -170, y: 110}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1428030634
@@ -8017,6 +8018,7 @@ GameObject:
   - component: {fileID: 1532320815}
   - component: {fileID: 1532320814}
   - component: {fileID: 2000067404}
+  - component: {fileID: 2000067405}
   m_Layer: 5
   m_Name: Heart2
   m_TagString: Untagged
@@ -8040,7 +8042,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 160, y: 50}
+  m_AnchoredPosition: {x: 170, y: 110}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1532320814
@@ -9125,6 +9127,86 @@ MonoBehaviour:
   spriteEscudo: {fileID: -3803196367135801590, guid: f2a7231ddd5744749824d9105df9a404, type: 3}
   spriteBurbujaExtra: {fileID: -9967498257215435, guid: eec7c4d18381f5e49b09b857b603016d, type: 3}
   spritePatin: {fileID: 21300000, guid: b79fc90b8f244df7a46a5c2985e0d96e, type: 3}
+--- !u!114 &2000067405
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1532320812}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 100161c865edcef41bfdc7aa83127a92, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TarjetaJugador
+  jugador: {fileID: 0}
+  fondoPorColor:
+  - {fileID: -3233099191680453595, guid: 3cf4e31a24693a74da104c7e47d06d52, type: 3}
+  - {fileID: -6579264514377789039, guid: f0f9d08ceff1a0245bd44d4c741bbdc8, type: 3}
+  - {fileID: -2929948018802166592, guid: 39941c3e3a9306942b6e4d17a27af876, type: 3}
+  - {fileID: -8568663356161759788, guid: 879c7307bf3ee004a819b5e0e3a3c2c1, type: 3}
+  medallas:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  ranuraVacia: {fileID: 4596803072342502243, guid: 8bfc1a75975eaf44583d013c84dd24b1, type: 3}
+  ranuraActiva: {fileID: 6533083567162417648, guid: f1c24d2a40b387643b759eae7cb8f137, type: 3}
+  ranuraBorde: {fileID: -1589451684113293245, guid: c69d5a971127bbd46948eb8ef265cc8c, type: 3}
+  anilloTiempo: {fileID: 1765230870885233564, guid: 9170929e2fd25ab4e8089c3070f7c9b7, type: 3}
+  iconoEscudo: {fileID: -3803196367135801590, guid: f2a7231ddd5744749824d9105df9a404, type: 3}
+  iconoBurbujaExtra: {fileID: 1717298279705212019, guid: ca59a4b3374cc77429b1f3ceb544bf39, type: 3}
+  iconoPatin: {fileID: 21300000, guid: b79fc90b8f244df7a46a5c2985e0d96e, type: 3}
+  fuente: {fileID: 11400000, guid: 548961e08dd3ee24ead9d539eee3e05a, type: 2}
+  tamanoPuntos: 44
+  escala: 0.85
+  mostrarVidas: 1
+  corazon: {fileID: -6129407692978914199, guid: e332a36c901cba747add0b7a27216dfd, type: 3}
+  corazonVacio: {fileID: -3262673073161638229, guid: 475bdb83b4d3c034db024c6c6ba207f7, type: 3}
+  maxVidas: 3
+  desplazamiento: {x: 0, y: 0}
+  duracionEscudo: 5
+  duracionPatin: 5
+--- !u!114 &2000067406
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1418907423}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 100161c865edcef41bfdc7aa83127a92, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TarjetaJugador
+  jugador: {fileID: 0}
+  fondoPorColor:
+  - {fileID: -3233099191680453595, guid: 3cf4e31a24693a74da104c7e47d06d52, type: 3}
+  - {fileID: -6579264514377789039, guid: f0f9d08ceff1a0245bd44d4c741bbdc8, type: 3}
+  - {fileID: -2929948018802166592, guid: 39941c3e3a9306942b6e4d17a27af876, type: 3}
+  - {fileID: -8568663356161759788, guid: 879c7307bf3ee004a819b5e0e3a3c2c1, type: 3}
+  medallas:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  ranuraVacia: {fileID: 4596803072342502243, guid: 8bfc1a75975eaf44583d013c84dd24b1, type: 3}
+  ranuraActiva: {fileID: 6533083567162417648, guid: f1c24d2a40b387643b759eae7cb8f137, type: 3}
+  ranuraBorde: {fileID: -1589451684113293245, guid: c69d5a971127bbd46948eb8ef265cc8c, type: 3}
+  anilloTiempo: {fileID: 1765230870885233564, guid: 9170929e2fd25ab4e8089c3070f7c9b7, type: 3}
+  iconoEscudo: {fileID: -3803196367135801590, guid: f2a7231ddd5744749824d9105df9a404, type: 3}
+  iconoBurbujaExtra: {fileID: 1717298279705212019, guid: ca59a4b3374cc77429b1f3ceb544bf39, type: 3}
+  iconoPatin: {fileID: 21300000, guid: b79fc90b8f244df7a46a5c2985e0d96e, type: 3}
+  fuente: {fileID: 11400000, guid: 548961e08dd3ee24ead9d539eee3e05a, type: 2}
+  tamanoPuntos: 44
+  escala: 0.85
+  mostrarVidas: 1
+  corazon: {fileID: -6129407692978914199, guid: e332a36c901cba747add0b7a27216dfd, type: 3}
+  corazonVacio: {fileID: -3262673073161638229, guid: 475bdb83b4d3c034db024c6c6ba207f7, type: 3}
+  maxVidas: 3
+  desplazamiento: {x: 0, y: 0}
+  duracionEscudo: 5
+  duracionPatin: 5
 --- !u!1 &2003231637
 GameObject:
   m_ObjectHideFlags: 0
@@ -9212,6 +9294,7 @@ GameObject:
   - component: {fileID: 2087122080}
   - component: {fileID: 2087122079}
   - component: {fileID: 2000067403}
+  - component: {fileID: 2087122082}
   m_Layer: 5
   m_Name: Heart2
   m_TagString: Untagged
@@ -9273,9 +9356,49 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -170, y: -50}
+  m_AnchoredPosition: {x: -170, y: -100}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &2087122082
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2087122078}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 100161c865edcef41bfdc7aa83127a92, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TarjetaJugador
+  jugador: {fileID: 0}
+  fondoPorColor:
+  - {fileID: -3233099191680453595, guid: 3cf4e31a24693a74da104c7e47d06d52, type: 3}
+  - {fileID: -6579264514377789039, guid: f0f9d08ceff1a0245bd44d4c741bbdc8, type: 3}
+  - {fileID: -2929948018802166592, guid: 39941c3e3a9306942b6e4d17a27af876, type: 3}
+  - {fileID: -8568663356161759788, guid: 879c7307bf3ee004a819b5e0e3a3c2c1, type: 3}
+  medallas:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  ranuraVacia: {fileID: 4596803072342502243, guid: 8bfc1a75975eaf44583d013c84dd24b1, type: 3}
+  ranuraActiva: {fileID: 6533083567162417648, guid: f1c24d2a40b387643b759eae7cb8f137, type: 3}
+  ranuraBorde: {fileID: -1589451684113293245, guid: c69d5a971127bbd46948eb8ef265cc8c, type: 3}
+  anilloTiempo: {fileID: 1765230870885233564, guid: 9170929e2fd25ab4e8089c3070f7c9b7, type: 3}
+  iconoEscudo: {fileID: -3803196367135801590, guid: f2a7231ddd5744749824d9105df9a404, type: 3}
+  iconoBurbujaExtra: {fileID: 1717298279705212019, guid: ca59a4b3374cc77429b1f3ceb544bf39, type: 3}
+  iconoPatin: {fileID: 21300000, guid: b79fc90b8f244df7a46a5c2985e0d96e, type: 3}
+  fuente: {fileID: 11400000, guid: 548961e08dd3ee24ead9d539eee3e05a, type: 2}
+  tamanoPuntos: 44
+  escala: 0.85
+  mostrarVidas: 1
+  corazon: {fileID: -6129407692978914199, guid: e332a36c901cba747add0b7a27216dfd, type: 3}
+  corazonVacio: {fileID: -3262673073161638229, guid: 475bdb83b4d3c034db024c6c6ba207f7, type: 3}
+  maxVidas: 3
+  desplazamiento: {x: 0, y: 0}
+  duracionEscudo: 5
+  duracionPatin: 5
 --- !u!1 &2089271638
 GameObject:
   m_ObjectHideFlags: 0
@@ -9288,6 +9411,7 @@ GameObject:
   - component: {fileID: 2089271641}
   - component: {fileID: 2089271640}
   - component: {fileID: 2000067401}
+  - component: {fileID: 2089271642}
   m_Layer: 5
   m_Name: Heart2
   m_TagString: Untagged
@@ -9311,7 +9435,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 160, y: -50}
+  m_AnchoredPosition: {x: 170, y: -110}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2089271640
@@ -9352,6 +9476,46 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2089271638}
   m_CullTransparentMesh: 1
+--- !u!114 &2089271642
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2089271638}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 100161c865edcef41bfdc7aa83127a92, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TarjetaJugador
+  jugador: {fileID: 0}
+  fondoPorColor:
+  - {fileID: -3233099191680453595, guid: 3cf4e31a24693a74da104c7e47d06d52, type: 3}
+  - {fileID: -6579264514377789039, guid: f0f9d08ceff1a0245bd44d4c741bbdc8, type: 3}
+  - {fileID: -2929948018802166592, guid: 39941c3e3a9306942b6e4d17a27af876, type: 3}
+  - {fileID: -8568663356161759788, guid: 879c7307bf3ee004a819b5e0e3a3c2c1, type: 3}
+  medallas:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  ranuraVacia: {fileID: 4596803072342502243, guid: 8bfc1a75975eaf44583d013c84dd24b1, type: 3}
+  ranuraActiva: {fileID: 6533083567162417648, guid: f1c24d2a40b387643b759eae7cb8f137, type: 3}
+  ranuraBorde: {fileID: -1589451684113293245, guid: c69d5a971127bbd46948eb8ef265cc8c, type: 3}
+  anilloTiempo: {fileID: 1765230870885233564, guid: 9170929e2fd25ab4e8089c3070f7c9b7, type: 3}
+  iconoEscudo: {fileID: -3803196367135801590, guid: f2a7231ddd5744749824d9105df9a404, type: 3}
+  iconoBurbujaExtra: {fileID: 1717298279705212019, guid: ca59a4b3374cc77429b1f3ceb544bf39, type: 3}
+  iconoPatin: {fileID: 21300000, guid: b79fc90b8f244df7a46a5c2985e0d96e, type: 3}
+  fuente: {fileID: 11400000, guid: 548961e08dd3ee24ead9d539eee3e05a, type: 2}
+  tamanoPuntos: 44
+  escala: 0.85
+  mostrarVidas: 1
+  corazon: {fileID: -6129407692978914199, guid: e332a36c901cba747add0b7a27216dfd, type: 3}
+  corazonVacio: {fileID: -3262673073161638229, guid: 475bdb83b4d3c034db024c6c6ba207f7, type: 3}
+  maxVidas: 3
+  desplazamiento: {x: 0, y: 0}
+  duracionEscudo: 5
+  duracionPatin: 5
 --- !u!1 &2096890592
 GameObject:
   m_ObjectHideFlags: 0
