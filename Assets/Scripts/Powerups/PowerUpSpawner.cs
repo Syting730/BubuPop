@@ -15,6 +15,9 @@ public class PowerUpSpawner : MonoBehaviour
     [SerializeField] private Tilemap murosFijos;
     [SerializeField] private Tilemap obstaculosDestructibles;
 
+    [Tooltip("Modo Diamante: para no poner power-ups en el pedestal. Si se deja vacío, se busca solo")]
+    [SerializeField] private Diamante diamante;
+
     [Header("Aparición de power-ups")]
     [Tooltip("Permite que este tipo de power-up aparezca en la partida.")]
     [SerializeField] private bool activoEnPartida = true;
@@ -54,6 +57,8 @@ public class PowerUpSpawner : MonoBehaviour
         }
 
         boss = FindAnyObjectByType<BossEnTablero>();
+        if (diamante == null)
+            diamante = FindAnyObjectByType<Diamante>();
         primerFrameDeAparicion = Time.frameCount + 1;
     }
 
@@ -164,6 +169,7 @@ public class PowerUpSpawner : MonoBehaviour
                !murosFijos.HasTile(casilla) &&
                !obstaculosDestructibles.HasTile(casilla) &&
                (boss == null || !boss.Ocupa(casilla)) &&
+               (diamante == null || !diamante.EsCasillaDelPedestal(casilla)) &&
                !HayJugador(casilla);
     }
 
