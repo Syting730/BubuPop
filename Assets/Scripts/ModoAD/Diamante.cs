@@ -367,6 +367,8 @@ public class Diamante : MonoBehaviour
                 if (puntos != null)
                     puntos.SumarPunto(indicePortador);
 
+                b.Celebrar(); // efecto en la base al entregar
+
                 QuitarEfectos();
                 StartCoroutine(Reaparecer());
                 return;
