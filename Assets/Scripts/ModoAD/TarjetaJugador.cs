@@ -10,6 +10,8 @@ using UnityEngine.UI;
 // - Tres huecos de power-ups (escudo, burbuja +1, patín): grises si no los tiene,
 //   encendidos si los tiene, y un anillo que se vacía con el tiempo que les queda.
 // Va en el mismo objeto que el texto TextoJ1...TextoJ4. Crea sus piezas al empezar.
+// Modo Clásico (Mostrar Vidas): en vez de puntos y medalla, enseña los corazones
+// y se pone gris con "K.O." cuando el jugador se queda sin vidas.
 public class TarjetaJugador : MonoBehaviour
 {
     public enum Hueco { Escudo = 0, BurbujaExtra = 1, Patin = 2 }
@@ -39,6 +41,17 @@ public class TarjetaJugador : MonoBehaviour
     [Header("Tamaño de la tarjeta")]
     [SerializeField, Range(0.3f, 2f)] private float escala = 0.85f;
 
+    [Header("Modo Clásico: vidas en vez de puntos")]
+    [Tooltip("Marcar en el Tablero clásico. La tarjeta enseña los corazones del jugador")]
+    [SerializeField] private bool mostrarVidas = false;
+    [SerializeField] private Sprite corazon;
+    [SerializeField] private Sprite corazonVacio;
+    [SerializeField, Range(1, 5)] private int maxVidas = 3;
+
+    [Header("Posición")]
+    [Tooltip("Mueve la tarjeta respecto a este objeto (por ejemplo, para sacarla del borde)")]
+    [SerializeField] private Vector2 desplazamiento = Vector2.zero;
+
     [Header("Duración de los power-ups (la misma que en el jugador)")]
     [SerializeField, Min(0.1f)] private float duracionEscudo = 5f;
     [SerializeField, Min(0.1f)] private float duracionPatin = 5f;
@@ -60,6 +73,13 @@ public class TarjetaJugador : MonoBehaviour
     private readonly bool[] encendido = new bool[3];
     private readonly float[] inicio = new float[3];
 
+    private Image[] corazones = new Image[0];
+    private TextMeshProUGUI textoKO;
+    private PlayerDamage vida;
+    private int vidasAntes = -1;
+    private float latidoCorazon;
+    private int corazonQueLate = -1;
+
     private PlayerShieldPowerUps escudo;
     private BombPlacer colocador;
     private PlayerSkatePowerUp patin;
@@ -75,6 +95,9 @@ public class TarjetaJugador : MonoBehaviour
     public Sprite MedallaActual { get { return medalla != null ? medalla.sprite : null; } }
     public string TextoPuntos { get { return textoPuntos != null ? textoPuntos.text : ""; } }
     public bool Encendido(Hueco h) { return encendido[(int)h]; }
+    public bool MuestraVidas { get { return mostrarVidas; } }
+    public int VidasMostradas { get; private set; }
+    public bool Eliminado { get; private set; }
     public float TiempoQueQueda(Hueco h) { return huecoAnillo[(int)h] != null ? huecoAnillo[(int)h].fillAmount : 0f; }
 
     private void Awake()
@@ -101,9 +124,77 @@ public class TarjetaJugador : MonoBehaviour
             escudo = jugador.GetComponent<PlayerShieldPowerUps>();
             colocador = jugador.GetComponent<BombPlacer>();
             patin = jugador.GetComponent<PlayerSkatePowerUp>();
+            vida = jugador.GetComponent<PlayerDamage>();
         }
 
         Construir();
+    }
+
+    private void Start()
+    {
+        if (!mostrarVidas)
+            return;
+
+        // En el Clásico no hay tabla de puntos: la tarjeta busca sola su jugador y su color
+        PartidaManager partida = FindAnyObjectByType<PartidaManager>();
+        int indice = partida != null && jugador != null ? partida.IndiceDe(jugador) : -1;
+        if (indice >= 0)
+        {
+            numeroJugador = indice;
+            colorActual = GameSettings.ColorDe(indice);
+            PintarColor();
+        }
+
+        OcultarCorazonesViejos();
+    }
+
+    // Los corazones sueltos de antes (LivesUI) se quedan, pero invisibles
+    private void OcultarCorazonesViejos()
+    {
+        LivesUI viejo = GetComponentInParent<LivesUI>();
+        if (viejo == null)
+            return;
+
+        FieldInfo campo = typeof(LivesUI).GetField("hearts", BindingFlags.NonPublic | BindingFlags.Instance);
+        Image[] lista = campo != null ? campo.GetValue(viejo) as Image[] : null;
+        if (lista == null)
+            return;
+
+        foreach (Image img in lista)
+        {
+            if (img == null)
+                continue;
+            Color c = img.color;
+            c.a = 0f;
+            img.color = c;
+        }
+    }
+
+    // Modo Clásico: pone las vidas (también se puede llamar desde fuera)
+    public void MostrarVidas(int vidas)
+    {
+        if (tarjeta == null)
+            Construir();
+
+        vidas = Mathf.Clamp(vidas, 0, corazones.Length);
+        if (vidasAntes >= 0 && vidas < vidasAntes)
+        {
+            corazonQueLate = vidas; // el corazón que se acaba de perder
+            latidoCorazon = 1f;
+        }
+        vidasAntes = vidas;
+        VidasMostradas = vidas;
+
+        for (int i = 0; i < corazones.Length; i++)
+            corazones[i].sprite = i < vidas ? corazon : corazonVacio;
+
+        bool fuera = vidas <= 0;
+        if (fuera != Eliminado)
+        {
+            Eliminado = fuera;
+            fondo.color = fuera ? new Color(0.55f, 0.55f, 0.6f, 1f) : Color.white;
+            textoKO.enabled = fuera;
+        }
     }
 
     // La llama TablaPuntuaciones cada vez que cambian los puntos
@@ -111,6 +202,9 @@ public class TarjetaJugador : MonoBehaviour
     {
         if (tarjeta == null)
             Construir();
+
+        if (mostrarVidas)
+            return; // en el Clásico no hay puntos
 
         if (jugadorIndice != numeroJugador || GameSettings.ColorDe(jugadorIndice) != colorActual)
         {
@@ -135,6 +229,22 @@ public class TarjetaJugador : MonoBehaviour
     private void LateUpdate()
     {
         bool vivo = jugador != null && jugador.activeInHierarchy;
+
+        if (mostrarVidas)
+        {
+            int vidas = vida != null ? vida.GetCurrentLives() : maxVidas;
+            if (vida != null && vida.IsDead())
+                vidas = 0;
+            if (vidas != VidasMostradas || vidasAntes < 0)
+                MostrarVidas(vidas);
+
+            if (latidoCorazon > 0f && corazonQueLate >= 0 && corazonQueLate < corazones.Length)
+            {
+                latidoCorazon = Mathf.Max(0f, latidoCorazon - Time.unscaledDeltaTime * 2.5f);
+                corazones[corazonQueLate].rectTransform.localScale =
+                    Vector3.one * (1f + 0.5f * Mathf.Sin(latidoCorazon * Mathf.PI));
+            }
+        }
 
         Actualizar(Hueco.Escudo, vivo && escudo != null && escudo.EscudoActivo, duracionEscudo);
         Actualizar(Hueco.BurbujaExtra, vivo && colocador != null && colocador.BombaExtraPendiente, 0f);
@@ -177,7 +287,7 @@ public class TarjetaJugador : MonoBehaviour
         if (tarjeta != null)
             return;
 
-        tarjeta = Crear("Tarjeta", transform, Vector2.zero, new Vector2(Ancho, Alto));
+        tarjeta = Crear("Tarjeta", transform, desplazamiento, new Vector2(Ancho, Alto));
         tarjeta.localScale = Vector3.one * escala;
 
         fondo = tarjeta.gameObject.AddComponent<Image>();
@@ -196,6 +306,36 @@ public class TarjetaJugador : MonoBehaviour
         textoPuntos.outlineWidth = 0.25f;
         textoPuntos.outlineColor = Color.white;
         textoPuntos.text = "0<size=55%> pts</size>";
+
+        // Modo Clásico: corazones en vez de puntos y medalla
+        corazones = new Image[mostrarVidas ? maxVidas : 0];
+        for (int i = 0; i < corazones.Length; i++)
+        {
+            float x = (i - (corazones.Length - 1) / 2f) * 62f;
+            corazones[i] = Imagen("Corazon" + (i + 1), tarjeta, new Vector2(x, 2f), new Vector2(56f, 56f), corazon);
+            corazones[i].preserveAspect = true;
+        }
+
+        RectTransform ko = Crear("KO", tarjeta, new Vector2(0f, 2f), new Vector2(260f, 70f));
+        textoKO = ko.gameObject.AddComponent<TextMeshProUGUI>();
+        if (fuente != null)
+            textoKO.font = fuente;
+        textoKO.text = "K.O.";
+        textoKO.fontSize = 54f;
+        textoKO.alignment = TextAlignmentOptions.Center;
+        textoKO.textWrappingMode = TextWrappingModes.NoWrap;
+        textoKO.raycastTarget = false;
+        textoKO.color = Color.white;
+        textoKO.outlineWidth = 0.3f;
+        textoKO.outlineColor = new Color(0.25f, 0.25f, 0.3f, 1f);
+        textoKO.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 8f);
+        textoKO.enabled = false;
+
+        if (mostrarVidas)
+        {
+            textoPuntos.enabled = false;
+            medalla.enabled = false;
+        }
 
         Sprite[] iconos = { iconoEscudo, iconoBurbujaExtra, iconoPatin };
         string[] nombres = { "Escudo", "BurbujaExtra", "Patin" };
