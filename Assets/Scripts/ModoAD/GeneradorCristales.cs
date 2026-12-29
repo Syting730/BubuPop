@@ -9,6 +9,9 @@ public class GeneradorCristales : MonoBehaviour
     [SerializeField] private Tilemap murosFijos;
     [SerializeField] private Tilemap obstaculos;
 
+    [Tooltip("Para no poner cristales en el pedestal. Si se deja vacío, se busca solo")]
+    [SerializeField] private Diamante diamante;
+
     [Header("Aparicion")]
     [Tooltip("Segundos entre un cristal y el siguiente")]
     [SerializeField, Min(0.5f)] private float intervalo = 6f;
@@ -17,8 +20,11 @@ public class GeneradorCristales : MonoBehaviour
     [SerializeField, Min(1)] private int maximo = 3;
 
     [Header("Aspecto")]
+    [Tooltip("Dibujo del cristal. Si se deja vacío, sale el cuadrado de antes")]
+    [SerializeField] private Sprite spriteCristal;
+    [Tooltip("Solo para el cuadrado de antes (sin dibujo)")]
     [SerializeField] private Color color = new Color(0.55f, 0.95f, 1f);
-    [Tooltip("Tamaño respecto a una casilla")]
+    [Tooltip("Tamaño respecto a una casilla (con dibujo: el ancho del dibujo)")]
     [SerializeField, Range(0.1f, 1f)] private float tamano = 0.35f;
 
     private List<Cristal> cristales = new List<Cristal>();
@@ -30,6 +36,7 @@ public class GeneradorCristales : MonoBehaviour
         if (suelo == null) suelo = Buscar("Suelo");
         if (murosFijos == null) murosFijos = Buscar("MurosFijos");
         if (obstaculos == null) obstaculos = Buscar("ObstaculosDestructibles");
+        if (diamante == null) diamante = FindAnyObjectByType<Diamante>();
 
         if (suelo == null)
             Debug.LogError("GeneradorCristales: no encuentro el Suelo");
@@ -78,18 +85,33 @@ public class GeneradorCristales : MonoBehaviour
 
         GameObject obj = new GameObject("Cristal");
         obj.transform.position = posicion;
-        obj.transform.rotation = Quaternion.Euler(0f, 0f, 45f);
 
         Vector3 casilla = suelo.layoutGrid != null ? suelo.layoutGrid.cellSize : Vector3.one;
-        obj.transform.localScale = new Vector3(casilla.x * tamano, casilla.y * tamano, 1f);
-
         SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
-        sr.sprite = sprite;
-        sr.color = color;
         sr.sortingOrder = 5;
+
+        if (spriteCristal != null && spriteCristal.bounds.size.x > 0f)
+        {
+            // Dibujo nuevo: derecho y del ancho que diga 'tamano'
+            float k = casilla.x * tamano / spriteCristal.bounds.size.x;
+            obj.transform.localScale = new Vector3(k, k, 1f);
+            sr.sprite = spriteCristal;
+            sr.color = Color.white;
+        }
+        else
+        {
+            // Cuadrado de antes, girado como un rombo
+            obj.transform.rotation = Quaternion.Euler(0f, 0f, 45f);
+            obj.transform.localScale = new Vector3(casilla.x * tamano, casilla.y * tamano, 1f);
+            sr.sprite = sprite;
+            sr.color = color;
+        }
 
         BoxCollider2D col = obj.AddComponent<BoxCollider2D>();
         col.isTrigger = true;
+
+        if (spriteCristal != null)
+            obj.AddComponent<BrilloPulso>();
 
         Cristal cristal = obj.AddComponent<Cristal>();
         cristal.SetGenerador(this);
@@ -105,6 +127,10 @@ public class GeneradorCristales : MonoBehaviour
             return false;
 
         if (obstaculos != null && obstaculos.HasTile(celda))
+            return false;
+
+        // Nunca encima del pedestal del diamante
+        if (diamante != null && diamante.EsCasillaDelPedestal(celda))
             return false;
 
         Vector3 centro = suelo.GetCellCenterWorld(celda);
