@@ -79,6 +79,15 @@ public class TablaPuntuaciones : MonoBehaviour
             if (j >= textosJugador.Length || textosJugador[j] == null)
                 continue;
 
+            // Diseño nuevo: la tarjeta del jugador (tarjeta #062)
+            TarjetaJugador tarjeta = textosJugador[j].GetComponent<TarjetaJugador>();
+            if (tarjeta != null)
+            {
+                tarjeta.Mostrar(j, lista[j], puestos[k]);
+                textosJugador[j].text = "";
+                continue;
+            }
+
             textosJugador[j].text =
                 "<b>" + Nombre(j) + "</b>\n" +
                 lista[j] + " pts\n" +
