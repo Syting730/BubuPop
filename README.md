@@ -43,12 +43,25 @@ Clásico
 Asalto al Diamante
 - La partida dura 3 minutos.
 - El diamante aparece en el centro del tablero, rodeado de obstáculos.
-- Cógelo pasando por encima y llévalo a tu base.
+- Cógelo pasando por al lado y llévalo a tu base.
 - Mientras lo llevas vas más lento y no puedes poner burbujas.
 - Si te quitan una vida, el diamante cae al suelo y cualquiera puede cogerlo.
 - Puedes soltarlo cuando quieras con tu botón de soltar (Q, Ctrl derecho o B / ○ del mando).
 - Puntos: diamante entregado 15, cristal 2, obstáculo roto 1, eliminar a un rival.
 - Gana quien tenga más puntos al acabar el tiempo.
+
+Boss Volcán
+
+- La partida dura 5 minutos.
+- En el centro del tablero hay un volcán gigante con 60 de vida. Cada burbuja que le alcanza le quita 3 (hacen falta 20 impactos).
+- El volcán ataca con fuego en cruz. Antes del fuego, el suelo se marca en rojo para avisar.
+- Tiene 3 fases: cuanta menos vida le queda, más ataca.
+   - Fase 1 (60–30 de vida): fuego corto cada 5 segundos.
+   - Fase 2 (menos de 30): fuego más largo cada 3 segundos.
+   - Fase 3 (menos de 20): además, erupción: caen bolas de fuego encima de los jugadores (el suelo avisa antes).
+- Si te alcanza el fuego reapareces, pero pierdes puntos.
+- Puntos: impacto al volcán 3, golpe final 15, eliminar a un rival 5, obstáculo roto 1, te quema el fuego −3.
+- La partida acaba cuando alguien derrota al volcán o se acaba el tiempo. Gana quien tenga más puntos.
 
 ### Power-ups
 Aparecen en el tablero cada cierto tiempo. Se recogen pasando por encima.
