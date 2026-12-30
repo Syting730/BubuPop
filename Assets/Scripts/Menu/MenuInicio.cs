@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
@@ -13,6 +14,9 @@ public class MenuInicio : MonoBehaviour
 
     [Tooltip("Pantalla del tutorial (Cómo jugar). Se abre con la burbuja ?")]
     [SerializeField] private GameObject panelTutorial;
+
+    [Tooltip("Pantalla \"Pulsa A para unirte\" (sale después de elegir el nº de jugadores)")]
+    [SerializeField] private PanelMandos panelMandos;
 
     [Header("Textos de los botones de la pantalla principal")]
     [SerializeField] private TMP_Text textoModo;
@@ -30,6 +34,8 @@ public class MenuInicio : MonoBehaviour
     private bool modoElegido = false;
     private bool jugadoresElegidos = false;
     private bool personajeElegido = false;
+    private bool mandosElegidos = false;
+    private GameObject panelActual;
 
     private int jugadorEligiendo = 0;
     private bool[] colorUsado = new bool[GameSettings.MaxPlayers];
@@ -125,7 +131,39 @@ public class MenuInicio : MonoBehaviour
 
         GameSettings.HumanPlayers = numero;
         jugadoresElegidos = true;
+
+        // Después de elegir cuántos sois: cada uno elige su mando o su lado del teclado
+        ControlesJugador.Limpiar();
+        mandosElegidos = false;
+
+        if (panelMandos != null)
+        {
+            MostrarPanel(panelMandos.gameObject);
+            panelMandos.Empezar(numero, MandosListos, AbrirJugadores);
+            return;
+        }
+
         VolverAlPrincipal();
+    }
+
+    private void MandosListos()
+    {
+        mandosElegidos = true;
+        VolverAlPrincipal();
+    }
+
+    // Esc o B / ○ en los menús: volver a la pantalla principal
+    private void Update()
+    {
+        if (panelActual == null || panelActual == panelPrincipal)
+            return;
+
+        if (panelMandos != null && panelActual == panelMandos.gameObject)
+            return; // esa pantalla usa B para quitar un mando
+
+        bool esc = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+        if (esc || ControlesJugador.VolverPulsado())
+            VolverAlPrincipal();
     }
 
     private void EmpezarEleccionColores()
@@ -166,6 +204,8 @@ public class MenuInicio : MonoBehaviour
         else
         {
             ActualizarTituloColor();
+            // El botón pulsado ya no se puede elegir: marca otro para el mando
+            PartidaManager.SeleccionarPrimerBoton(panelPersonaje);
         }
     }
 
@@ -231,7 +271,8 @@ public class MenuInicio : MonoBehaviour
         botonPersonaje.interactable = jugadoresElegidos;
 
         botonStart.interactable =
-            modoElegido && jugadoresElegidos && personajeElegido;
+            modoElegido && jugadoresElegidos && personajeElegido &&
+            (mandosElegidos || panelMandos == null);
     }
 
     private string NombreModo(GameSettings.GameMode modo)
@@ -315,5 +356,14 @@ public class MenuInicio : MonoBehaviour
 
         if (panelTutorial != null)
             panelTutorial.SetActive(panel == panelTutorial);
+
+        if (panelMandos != null)
+            panelMandos.gameObject.SetActive(panel == panelMandos.gameObject);
+
+        panelActual = panel;
+
+        // Para moverse con el mando o las flechas: deja marcado el primer botón
+        if (panelMandos == null || panel != panelMandos.gameObject)
+            PartidaManager.SeleccionarPrimerBoton(panel);
     }
 }

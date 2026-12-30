@@ -396,6 +396,11 @@ public class Diamante : MonoBehaviour
         if (indicePortador < 0)
             return false;
 
+        // En una partida: el botón de soltar del dispositivo del portador
+        // (Q / Ctrl derecho / B del mando), elegido en el menú
+        if (FindAnyObjectByType<PartidaManager>() != null)
+            return ControlesJugador.SoltarPulsado(indicePortador);
+
         if (Keyboard.current != null &&
             indicePortador < teclaSoltar.Length &&
             teclaSoltar[indicePortador] != Key.None &&

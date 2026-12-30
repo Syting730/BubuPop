@@ -28,8 +28,31 @@ public class BombPlacer : MonoBehaviour
 
     internal Boom ConfiguracionBomba => bombPrefab != null ? bombPrefab.GetComponent<Boom>() : null;
 
+    // Número de jugador en la partida (0 = J1). -1 = fuera de una partida (tests)
+    private int indiceJugador = -1;
+    private bool indiceBuscado = false;
+
     private void Update()
     {
+        if (!indiceBuscado)
+        {
+            indiceBuscado = true;
+            PartidaManager partida = FindAnyObjectByType<PartidaManager>();
+            if (partida != null)
+                indiceJugador = partida.IndiceDe(gameObject);
+        }
+
+        // En una partida: el botón de burbuja del dispositivo de este jugador
+        if (indiceJugador >= 0)
+        {
+            if (Time.timeScale == 0f)
+                return; // en pausa, A/✕ es para los botones del menú
+
+            if (usarTeclado && ControlesJugador.BurbujaPulsada(indiceJugador))
+                PlaceBomb();
+            return;
+        }
+
        bool teclado = Keyboard.current != null &&
                bombKey != Key.None &&
                Keyboard.current[bombKey].wasPressedThisFrame;
