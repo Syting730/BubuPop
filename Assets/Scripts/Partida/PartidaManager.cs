@@ -54,6 +54,18 @@ public class PartidaManager : MonoBehaviour
 
         if (botonPausa != null)
             botonPausa.SetActive(true);
+
+        // Pausa y pantalla final: moverse con flechas / WASD / mando y pulsar con Enter / Espacio / A
+        NavegacionMenu nav = gameObject.AddComponent<NavegacionMenu>();
+        nav.panelActual = () =>
+            panelFin != null && panelFin.activeInHierarchy ? panelFin :
+            panelPausa != null && panelPausa.activeInHierarchy ? panelPausa : null;
+
+        // Avisos en pantalla (quien lleva el diamante) y el "+1" en la tabla de puntos
+        gameObject.AddComponent<AvisosPartida>().fuente = fuenteNombres;
+
+        // 3, 2, 1, GO! antes de empezar
+        CuentaAtras.Empezar(fuenteNombres);
     }
 
     private void PonerColor(int i)
@@ -70,7 +82,7 @@ public class PartidaManager : MonoBehaviour
         aspecto.Poner(color);
 
         // Flecha + nombre encima de la cabeza (tarjetas #054 y #064)
-        EtiquetaJugador.Poner(jugadores[i], color, flechaJugador, fuenteNombres);
+        EtiquetaJugador.Poner(jugadores[i], color, flechaJugador, fuenteNombres, EsIA(i));
     }
 
     private bool EsIA(int i)
@@ -90,7 +102,12 @@ public class PartidaManager : MonoBehaviour
     private void Update()
     {
         if (partidaTerminada)
+        {
+            // En la pantalla final, Esc / Start vuelve al menu principal
+            if (PausaPulsada())
+                MenuPrincipal();
             return;
+        }
 
         if (PausaPulsada())
         {
@@ -129,7 +146,7 @@ public class PartidaManager : MonoBehaviour
 
     public void Pausar()
     {
-        if (partidaTerminada || enPausa)
+        if (partidaTerminada || enPausa || CuentaAtras.EnMarcha)
             return;
 
         enPausa = true;

@@ -7,7 +7,6 @@ public partial class IA
 {
     private const float IntervaloAtaquesRival = 5f;
     private const float IntervaloBombaExtra = 0.45f;
-    private const int DistanciaMaximaParaUsarGuante = 3;
 
     [Header("Modo Boss")]
     [SerializeField, Min(1f)] private float intervaloAtaquesBoss = 12f;
@@ -15,7 +14,6 @@ public partial class IA
     private BossEnTablero bossTablero;
     private AvisoSuelo avisoBoss;
     private Tilemap sueloBoss;
-    private PlayerGlovePowerUp guanteBoss;
     private PlayerShieldPowerUps escudoBoss;
     private PlayerExtraBombPowerUp bombaExtraBoss;
     private PlayerSkatePowerUp patinBoss;
@@ -24,7 +22,7 @@ public partial class IA
     private float proximoAtaqueRival;
     private readonly HashSet<Vector3Int> peligroBoss = new HashSet<Vector3Int>();
 
-    private void InicializarModoBoss(PlayerGlovePowerUp guante)
+    private void InicializarModoBoss()
     {
         bossTablero = FindAnyObjectByType<BossEnTablero>();
         if (bossTablero == null)
@@ -32,7 +30,6 @@ public partial class IA
 
         avisoBoss = FindAnyObjectByType<AvisoSuelo>();
         sueloBoss = GameObject.Find("Suelo")?.GetComponent<Tilemap>();
-        guanteBoss = guante;
         escudoBoss = GetComponentInChildren<PlayerShieldPowerUps>();
         bombaExtraBoss = GetComponentInChildren<PlayerExtraBombPowerUp>();
         patinBoss = GetComponentInChildren<PlayerSkatePowerUp>();
@@ -76,10 +73,6 @@ public partial class IA
         bool puedeAtacarBoss = Time.time >= proximoAtaqueBoss;
         bool puedeAtacarRival = Time.time >= proximoAtaqueRival;
         List<Vector3Int> rivales = CasillasDeRivalesBoss();
-
-        if (!peligroBoss.Contains(casilla) &&
-            IntentarUsarGuanteBoss(casilla, puedeAtacarRival ? rivales : null))
-            return;
 
         if (peligro.Contains(casilla))
         {
@@ -195,7 +188,6 @@ public partial class IA
             bool util = powerUp.Tipo switch
             {
                 PowerUpPickup.TipoPowerUp.Escudo => escudoBoss != null && !escudoBoss.EscudoActivo,
-                PowerUpPickup.TipoPowerUp.Guante => guanteBoss != null && guanteBoss.GuantesDisponibles == 0,
                 PowerUpPickup.TipoPowerUp.BombaExtra => bombaExtraBoss != null && bombPlacer != null &&
                                                        !bombPlacer.BombaExtraPendiente,
                 PowerUpPickup.TipoPowerUp.Patin => patinBoss != null && !patinBoss.PatinActivo,
@@ -296,62 +288,4 @@ public partial class IA
         return false;
     }
 
-    private bool IntentarUsarGuanteBoss(Vector3Int casilla, List<Vector3Int> rivales)
-    {
-        if (guanteBoss == null || guanteBoss.GuantesDisponibles == 0)
-            return false;
-
-        foreach (Boom bomba in FindObjectsByType<Boom>())
-        {
-            Vector3Int origen = grid.WorldToCell(bomba.transform.position);
-            if (!IntentarDireccionGuante(casilla, origen, out Vector3Int empuje) ||
-                !bomba.IntentarCalcularEmpuje(empuje, guanteBoss.DistanciaEmpuje, out Vector3Int destino))
-                continue;
-
-            HashSet<Vector3Int> antes = new HashSet<Vector3Int>(
-                Boom.CasillasExplosion(origen, bomba.AlcanceExplosion, muros, obstaculos, bossTablero));
-            HashSet<Vector3Int> despues = new HashSet<Vector3Int>(
-                Boom.CasillasExplosion(destino, bomba.AlcanceExplosion, muros, obstaculos, bossTablero));
-
-            if (AlcanzaBoss(antes) || despues.Contains(casilla))
-                continue;
-
-            bool haciaBoss = AlcanzaBoss(despues);
-            if (haciaBoss && Time.time < proximoAtaqueBoss)
-                continue;
-
-            bool haciaRival = rivales != null && !antes.Overlaps(rivales) && despues.Overlaps(rivales);
-            if ((!haciaBoss && !haciaRival) || !guanteBoss.UsarGuante(bomba, empuje))
-                continue;
-
-            if (haciaBoss)
-                proximoAtaqueBoss = Time.time + intervaloAtaquesBoss;
-            else
-                proximoAtaqueRival = Time.time + IntervaloAtaquesRival;
-
-            estado = haciaBoss ? "Empujando una bomba hacia el Boss" : "Empujando una bomba hacia otra IA";
-            return true;
-        }
-
-        return false;
-    }
-
-    private bool IntentarDireccionGuante(Vector3Int casilla, Vector3Int bomba, out Vector3Int empuje)
-    {
-        empuje = default;
-        Vector3Int diferencia = bomba - casilla;
-        int distanciaBomba = Manhattan(casilla, bomba);
-        if (distanciaBomba == 0 || distanciaBomba > DistanciaMaximaParaUsarGuante ||
-            (diferencia.x != 0 && diferencia.y != 0))
-            return false;
-
-        empuje = new Vector3Int(diferencia.x / distanciaBomba, diferencia.y / distanciaBomba, 0);
-        for (Vector3Int paso = casilla + empuje; paso != bomba; paso += empuje)
-        {
-            if (!Libre(paso))
-                return false;
-        }
-
-        return true;
-    }
 }

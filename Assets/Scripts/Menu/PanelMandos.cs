@@ -1,12 +1,27 @@
 using System;
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
+// Pantalla "elige cómo jugar" (después de elegir el nº de jugadores), por turnos:
+// primero el Jugador 1 pulsa A en su mando o Espacio / Enter en el teclado, luego el Jugador 2...
+// Arriba pone a quién le toca, en el medio salen las 3 formas de jugar
+// (la del teclado que ya usa otro jugador sale en gris) y abajo un hueco por jugador.
+// Cuando todos han elegido se vuelve solo a la pantalla principal.
+// Con B / Q / Ctrl der. se quita y vuelve a ser su turno.
 public class PanelMandos : MonoBehaviour
 {
+    private static readonly Color Azul = new Color(0.16f, 0.2f, 0.43f);
+    private static readonly Color AzulSuave = new Color(0.3f, 0.33f, 0.55f);
+    private static readonly Color Naranja = new Color(1f, 0.55f, 0.15f);
+    private static readonly Color Gris = new Color(0.6f, 0.62f, 0.7f);
+
+    private SalaMandos sala;
+    private Action alTerminar;
+    private Action alVolver;
+    private int frameEmpezar = -1;
+
     [Header("Zona donde se colocan los huecos (un objeto vacío estirado)")]
     [SerializeField] private RectTransform zonaHuecos;
 
@@ -29,42 +44,42 @@ public class PanelMandos : MonoBehaviour
     [SerializeField] private Vector2 tamanoHueco = new Vector2(260f, 300f);
     [SerializeField, Min(0f)] private float separacion = 30f;
 
-    private static readonly Color ColorLibre = Color.white;
-    private static readonly Color ColorOcupado = new Color(0.86f, 0.8f, 1f);
-
-    private SalaMandos sala;
-    private Action alTerminar;
-    private Action alVolver;
-    private Hueco[] huecos = new Hueco[0];
-    private int frameEmpezar = -1;
-
     public SalaMandos Sala { get { return sala; } }
 
-    private class Hueco
+    private RectTransform zona;
+    private TextMeshProUGUI titulo;
+    private Opcion opMando, opWASD, opFlechas;
+    private Plaza[] plazas = new Plaza[0];
+
+    private class Opcion
+    {
+        public CanvasGroup grupo;
+        public Image fondo;
+        public TextMeshProUGUI accion;
+        public Image a, x;   // solo en la del mando
+    }
+
+    private class Plaza
     {
         public Image fondo;
         public TextMeshProUGUI titulo;
         public Image icono;
-        public Image pulsaA;
-        public Image pulsaCruz;
         public TextMeshProUGUI texto;
-        public TextMeshProUGUI salir;
+        public TextMeshProUGUI pista;
     }
 
     // Lo llama MenuInicio al elegir el número de jugadores
     public void Empezar(int jugadores, Action terminar, Action volver)
     {
         sala = new SalaMandos(jugadores);
-        frameEmpezar = Time.frameCount; // la pulsación que abrió la pantalla no cuenta
+        frameEmpezar = Time.frameCount;   // la pulsación que abrió la pantalla no cuenta
         alTerminar = terminar;
         alVolver = volver;
 
+        OcultarLoAntiguo();
+        OcultarVolver();
         Construir();
         Refrescar();
-
-        // Que A / Enter no pulse los botones de la pantalla: aquí sirven para unirse
-        if (EventSystem.current != null)
-            EventSystem.current.SetSelectedGameObject(null);
     }
 
     private void Update()
@@ -76,21 +91,24 @@ public class PanelMandos : MonoBehaviour
         {
             if (ControlesJugador.Fuente.Pulsado(d, ControlesJugador.Accion.Unirse))
             {
+                // El que tiene el turno se queda con el primer hueco libre
                 if (sala.Unirse(d))
-                    Refrescar();
-                else if (sala.Contiene(d) && sala.Completa)
                 {
-                    Listo(); // A otra vez cuando ya están todos: empezar
-                    return;
+                    if (sala.Completa)
+                    {
+                        Terminar();
+                        return;
+                    }
+                    Refrescar();
                 }
             }
             else if (ControlesJugador.Fuente.Pulsado(d, ControlesJugador.Accion.Salir))
             {
                 if (sala.Quitar(d))
-                    Refrescar();
-                else if (sala.Vacia)
+                    Refrescar();              // se quita y vuelve a ser su turno
+                else
                 {
-                    Volver(); // B sin nadie unido: volver atrás
+                    Volver();                 // B / Q / Ctrl der. de alguien que no se ha unido: volver atrás
                     return;
                 }
             }
@@ -100,12 +118,15 @@ public class PanelMandos : MonoBehaviour
             Volver();
     }
 
-    // Botón "Listo"
+    // Botón "Listo" (si lo hay): termina cuando ya están todos
     public void Listo()
     {
-        if (sala == null || !sala.Completa)
-            return;
+        if (sala != null && sala.Completa)
+            Terminar();
+    }
 
+    private void Terminar()
+    {
         ControlesJugador.Limpiar();
         for (int i = 0; i < sala.Plazas; i++)
             ControlesJugador.Asignar(i, sala.En(i));
@@ -117,9 +138,10 @@ public class PanelMandos : MonoBehaviour
             alTerminar();
     }
 
-    // Botón "Volver"
     public void Volver()
     {
+        if (sala == null)
+            return;
         sala = null;
         if (alVolver != null)
             alVolver();
@@ -127,101 +149,208 @@ public class PanelMandos : MonoBehaviour
 
     // ---------- pantalla ----------
 
+    private int Turno()
+    {
+        for (int i = 0; i < sala.Plazas; i++)
+            if (sala.En(i).Vacio)
+                return i;
+        return sala.Plazas - 1;
+    }
+
+    private bool TecladoUsado(ControlesJugador.Tipo tipo)
+    {
+        for (int i = 0; i < sala.Plazas; i++)
+            if (sala.En(i).tipo == tipo)
+                return true;
+        return false;
+    }
+
     private void Refrescar()
     {
-        if (sala == null)
+        if (sala == null || titulo == null)
             return;
 
-        for (int i = 0; i < huecos.Length; i++)
+        int turno = Turno();
+        titulo.text = "Jugador " + (turno + 1) + ": elige cómo jugar";
+
+        bool hayMando = Gamepad.all.Count > 0;
+        PonerOpcion(opMando, hayMando, hayMando ? "Pulsa A / X" : "Conecta un mando");
+        PonerOpcion(opWASD, !TecladoUsado(ControlesJugador.Tipo.TecladoIzquierda), "Pulsa Espacio");
+        PonerOpcion(opFlechas, !TecladoUsado(ControlesJugador.Tipo.TecladoDerecha), "Pulsa Enter");
+
+        for (int i = 0; i < plazas.Length; i++)
         {
-            Hueco h = huecos[i];
+            Plaza p = plazas[i];
             ControlesJugador.Dispositivo d = sala.En(i);
-            bool ocupado = !d.Vacio;
+            bool elegido = !d.Vacio;
+            bool leToca = !elegido && i == turno;
 
-            h.fondo.color = ocupado ? ColorOcupado : ColorLibre;
-            h.icono.enabled = ocupado;
-            h.pulsaA.enabled = !ocupado && botonA != null;
-            h.pulsaCruz.enabled = !ocupado && botonCruz != null;
+            p.fondo.color = leToca ? new Color(1f, 0.93f, 0.82f) : elegido ? Color.white : new Color(1f, 1f, 1f, 0.6f);
+            p.titulo.color = leToca ? Naranja : Azul;
+            p.icono.enabled = elegido;
 
-            if (ocupado)
+            if (elegido)
             {
-                h.icono.sprite = d.tipo == ControlesJugador.Tipo.Mando ? iconoMando
+                p.icono.sprite = d.tipo == ControlesJugador.Tipo.Mando ? iconoMando
                                : d.tipo == ControlesJugador.Tipo.TecladoIzquierda ? iconoTecladoWASD
                                : iconoTecladoFlechas;
-                h.texto.text = ControlesJugador.Nombre(d);
-                h.salir.text = d.tipo == ControlesJugador.Tipo.Mando ? "B / O para salir"
-                             : d.tipo == ControlesJugador.Tipo.TecladoIzquierda ? "Q para salir"
-                             : "Ctrl der. para salir";
+                p.texto.text = ControlesJugador.Nombre(d);
+                p.texto.color = Azul;
+                p.texto.fontSize = 24f;
+                p.texto.rectTransform.anchoredPosition = new Vector2(0f, -55f);
+                p.pista.text = d.tipo == ControlesJugador.Tipo.Mando ? "B: cambiar"
+                             : d.tipo == ControlesJugador.Tipo.TecladoIzquierda ? "Q: cambiar"
+                             : "Ctrl der.: cambiar";
             }
             else
             {
-                h.texto.text = "para unirte\n<size=70%>o Espacio / Enter</size>";
-                h.salir.text = "";
+                p.texto.text = leToca ? "¡Te toca!" : "espera";
+                p.texto.color = leToca ? Naranja : Gris;
+                p.texto.fontSize = leToca ? 36f : 28f;
+                p.texto.rectTransform.anchoredPosition = new Vector2(0f, -5f);
+                p.pista.text = leToca ? "eligiendo..." : "";
             }
         }
+    }
 
-        if (botonListo != null)
-            botonListo.interactable = sala.Completa;
+    private void PonerOpcion(Opcion o, bool libre, string accion)
+    {
+        o.grupo.alpha = libre ? 1f : 0.55f;
+        o.fondo.color = libre ? Color.white : new Color(0.88f, 0.89f, 0.93f);
+        o.accion.text = libre ? accion : (accion.StartsWith("Conecta") ? accion : "Ya lo usa otro jugador");
+        o.accion.color = libre ? AzulSuave : Gris;
 
-        if (textoAyuda != null)
-            textoAyuda.text = sala.Completa
-                ? "¡Listos! Pulsa A / X otra vez para seguir"
-                : "Cada jugador pulsa A / X en su mando, o Espacio / Enter en el teclado";
+        // Sin mando conectado no salen los botones A / X, solo el aviso
+        if (o.a != null)
+        {
+            o.a.enabled = libre;
+            o.x.enabled = libre;
+            o.accion.rectTransform.anchoredPosition = new Vector2(libre ? 40f : 0f, -92f);
+        }
     }
 
     private void Construir()
     {
-        RectTransform zona = zonaHuecos != null ? zonaHuecos : (RectTransform)transform;
+        if (zona != null)
+            Destroy(zona.gameObject);
 
-        foreach (Hueco h in huecos)
-            if (h != null && h.fondo != null)
-                Destroy(h.fondo.gameObject);
+        // Capa encima de todo el panel (sin que la mueva el VerticalLayoutGroup del panel)
+        zona = NuevoRect("ElegirComoJugar", transform);
+        zona.anchorMin = Vector2.zero;
+        zona.anchorMax = Vector2.one;
+        zona.offsetMin = Vector2.zero;
+        zona.offsetMax = Vector2.zero;
+        zona.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+        zona.SetAsFirstSibling();   // detras del boton VOLVER
 
-        huecos = new Hueco[sala.Plazas];
-        float paso = tamanoHueco.x + separacion;
+        bool claro = GameSettings.SelectedMode == GameSettings.GameMode.AsaltoDiamante;
 
-        // Si no caben (por ejemplo, 4 jugadores en la pantalla de la consola), se encogen
-        float ancho = huecos.Length * tamanoHueco.x + (huecos.Length - 1) * separacion;
-        float escala = 1f;
-        if (zona.rect.width > 1f && ancho > zona.rect.width)
-            escala = zona.rect.width / ancho;
-        if (zona.rect.height > 1f && tamanoHueco.y * escala > zona.rect.height)
-            escala = zona.rect.height / tamanoHueco.y;
+        titulo = Texto("Titulo", zona, new Vector2(0f, 400f), new Vector2(1700f, 130f), 96f);
+        titulo.color = claro ? Azul : Color.white;
+        titulo.outlineColor = claro ? Color.white : Azul;
+        titulo.outlineWidth = 0.25f;
 
-        for (int i = 0; i < huecos.Length; i++)
+        TextMeshProUGUI sub = Texto("Subtitulo", zona, new Vector2(0f, 305f), new Vector2(1500f, 60f), 40f);
+        sub.text = "Pulsa el botón del mando o la tecla que vas a usar";
+        sub.color = claro ? AzulSuave : new Color(1f, 0.95f, 0.85f);
+        sub.outlineColor = claro ? Color.white : Azul;
+        sub.outlineWidth = 0.2f;
+
+        TextMeshProUGUI volver = Texto("ComoVolver", zona, new Vector2(0f, -420f), new Vector2(1400f, 50f), 34f);
+        volver.text = "Para volver: Esc, o B / O en un mando que no se ha unido";
+        volver.color = claro ? AzulSuave : new Color(1f, 0.95f, 0.85f);
+        volver.outlineColor = claro ? Color.white : Azul;
+        volver.outlineWidth = 0.2f;
+
+        // Las 3 formas de jugar
+        opMando = CrearOpcion("Mando", iconoMando, true, new Vector2(-440f, 90f));
+        opWASD = CrearOpcion("Teclado izquierda", iconoTecladoWASD, false, new Vector2(0f, 90f));
+        opFlechas = CrearOpcion("Teclado derecha", iconoTecladoFlechas, false, new Vector2(440f, 90f));
+
+        // Un hueco por jugador
+        int n = sala.Plazas;
+        plazas = new Plaza[n];
+        float paso = n <= 2 ? 330f : 300f;
+        for (int i = 0; i < n; i++)
         {
-            Hueco h = new Hueco();
-            float x = (i - (huecos.Length - 1) / 2f) * paso;
+            Plaza p = new Plaza();
+            float x = (i - (n - 1) / 2f) * paso;
+            p.fondo = Imagen("HuecoJ" + (i + 1), zona, new Vector2(x, -235f), new Vector2(260f, 200f), hueco);
+            p.fondo.type = Image.Type.Sliced;
+            RectTransform r = p.fondo.rectTransform;
+            p.titulo = Texto("J", r, new Vector2(0f, 68f), new Vector2(240f, 50f), 42f);
+            p.titulo.text = "J" + (i + 1);
+            p.icono = Imagen("Icono", r, new Vector2(0f, 8f), new Vector2(120f, 76f), null);
+            p.icono.preserveAspect = true;
+            p.texto = Texto("Texto", r, new Vector2(0f, -5f), new Vector2(240f, 50f), 28f);
+            p.pista = Texto("Pista", r, new Vector2(0f, -82f), new Vector2(240f, 30f), 20f);
+            p.pista.color = AzulSuave;
+            plazas[i] = p;
+        }
 
-            h.fondo = Imagen("HuecoJ" + (i + 1), zona, new Vector2(x * escala, 0f), tamanoHueco, hueco);
-            RectTransform r = h.fondo.rectTransform;
-            r.localScale = Vector3.one * escala;
+    }
 
-            h.titulo = Texto("Jugador", r, new Vector2(0f, 118f), new Vector2(240f, 50f), 34f);
-            h.titulo.text = "J" + (i + 1);
+    private Opcion CrearOpcion(string nombre, Sprite icono, bool esMando, Vector2 pos)
+    {
+        Opcion o = new Opcion();
+        o.fondo = Imagen("Opcion" + nombre, zona, pos, new Vector2(380f, 290f), hueco);
+        o.fondo.type = Image.Type.Sliced;
+        o.grupo = o.fondo.gameObject.AddComponent<CanvasGroup>();
+        RectTransform r = o.fondo.rectTransform;
 
-            h.icono = Imagen("Icono", r, new Vector2(0f, 30f), new Vector2(190f, 120f), null);
-            h.icono.preserveAspect = true;
+        Image ic = Imagen("Icono", r, new Vector2(0f, 62f), new Vector2(160f, 100f), icono);
+        ic.preserveAspect = true;
 
-            h.pulsaA = Imagen("BotonA", r, new Vector2(-40f, 30f), new Vector2(70f, 70f), botonA);
-            h.pulsaCruz = Imagen("BotonCruz", r, new Vector2(40f, 30f), new Vector2(70f, 70f), botonCruz);
+        TextMeshProUGUI t = Texto("Nombre", r, new Vector2(0f, -22f), new Vector2(360f, 50f), 36f);
+        t.text = nombre;
+        t.color = Azul;
 
-            h.texto = Texto("Texto", r, new Vector2(0f, -65f), new Vector2(240f, 70f), 30f);
-            h.salir = Texto("Salir", r, new Vector2(0f, -122f), new Vector2(240f, 34f), 20f);
-            h.salir.color = new Color(0.45f, 0.42f, 0.6f);
+        o.accion = Texto("Accion", r, new Vector2(esMando ? 40f : 0f, -92f), new Vector2(300f, 50f), 30f);
 
-            huecos[i] = h;
+        if (esMando)
+        {
+            o.a = Imagen("A", r, new Vector2(-125f, -92f), new Vector2(48f, 48f), botonA);
+            o.a.preserveAspect = true;
+            o.x = Imagen("X", r, new Vector2(-72f, -92f), new Vector2(48f, 48f), botonCruz);
+            o.x.preserveAspect = true;
+        }
+        return o;
+    }
+
+    // En esta pantalla no hay boton VOLVER: se vuelve con Esc o B (lo pone abajo)
+    private void OcultarVolver()
+    {
+        foreach (Transform hijo in transform)
+            if (hijo.name == "BotonVolver")
+                hijo.gameObject.SetActive(false);
+    }
+
+    // Los títulos de antes ("Pulsa A o Espacio / Enter") se esconden: ahora el título dice a quién le toca
+    private void OcultarLoAntiguo()
+    {
+        foreach (Transform hijo in transform)
+        {
+            // Solo se dejan de dibujar (no se apagan) para que el boton VOLVER no cambie de sitio
+            if (hijo.name == "Titulo" || hijo.name == "Subtitulo")
+                foreach (Graphic g in hijo.GetComponentsInChildren<Graphic>(true))
+                    g.enabled = false;
         }
     }
 
-    private Image Imagen(string nombre, Transform padre, Vector2 pos, Vector2 tam, Sprite sprite)
+    private RectTransform NuevoRect(string nombre, Transform padre)
     {
         GameObject obj = new GameObject(nombre, typeof(RectTransform));
         RectTransform rt = (RectTransform)obj.transform;
         rt.SetParent(padre, false);
+        return rt;
+    }
+
+    private Image Imagen(string nombre, Transform padre, Vector2 pos, Vector2 tam, Sprite sprite)
+    {
+        RectTransform rt = NuevoRect(nombre, padre);
         rt.anchoredPosition = pos;
         rt.sizeDelta = tam;
-        Image img = obj.AddComponent<Image>();
+        Image img = rt.gameObject.AddComponent<Image>();
         img.sprite = sprite;
         img.raycastTarget = false;
         return img;
@@ -229,17 +358,15 @@ public class PanelMandos : MonoBehaviour
 
     private TextMeshProUGUI Texto(string nombre, Transform padre, Vector2 pos, Vector2 tam, float tamano)
     {
-        GameObject obj = new GameObject(nombre, typeof(RectTransform));
-        RectTransform rt = (RectTransform)obj.transform;
-        rt.SetParent(padre, false);
+        RectTransform rt = NuevoRect(nombre, padre);
         rt.anchoredPosition = pos;
         rt.sizeDelta = tam;
-        TextMeshProUGUI t = obj.AddComponent<TextMeshProUGUI>();
+        TextMeshProUGUI t = rt.gameObject.AddComponent<TextMeshProUGUI>();
         if (fuente != null)
             t.font = fuente;
         t.fontSize = tamano;
         t.alignment = TextAlignmentOptions.Center;
-        t.color = new Color(0.25f, 0.2f, 0.45f);
+        t.color = Azul;
         t.textWrappingMode = TextWrappingModes.NoWrap;
         t.raycastTarget = false;
         return t;

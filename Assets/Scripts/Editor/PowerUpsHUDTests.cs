@@ -15,33 +15,6 @@ public class PowerUpsHUDTests
     }
 
     [UnityTest]
-    public IEnumerator Guante_ApareceSoloEnElHUDDelJugadorQueLoRecoge()
-    {
-        yield return new EnterPlayMode();
-
-        GameObject jugador1 = new GameObject("Jugador 1");
-        PlayerGlovePowerUp guante = jugador1.AddComponent<PlayerGlovePowerUp>();
-        guante.usarTeclado = false;
-        Transform hud1 = CrearHUD(jugador1);
-
-        GameObject jugador2 = new GameObject("Jugador 2");
-        jugador2.AddComponent<PlayerGlovePowerUp>().usarTeclado = false;
-        Transform hud2 = CrearHUD(jugador2);
-        yield return null;
-
-        GameObject icono1 = hud1.Find("Power-ups/Guante").gameObject;
-        GameObject icono2 = hud2.Find("Power-ups/Guante").gameObject;
-        Assert.That(icono1.activeSelf, Is.False);
-        Assert.That(icono2.activeSelf, Is.False);
-
-        Assert.That(guante.RecogerGuante(), Is.True);
-        yield return null;
-
-        Assert.That(icono1.activeSelf, Is.True);
-        Assert.That(icono2.activeSelf, Is.False);
-    }
-
-    [UnityTest]
     public IEnumerator Escudo_ApareceAlActivarloYSeOcultaAlExpirar()
     {
         yield return new EnterPlayMode();

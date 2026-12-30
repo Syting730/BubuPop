@@ -104,13 +104,9 @@ public partial class IA : MonoBehaviour
         if (bombPlacer != null)
             bombPlacer.usarTeclado = false;
 
-        PlayerGlovePowerUp guante = GetComponentInChildren<PlayerGlovePowerUp>();
-        if (guante != null)
-            guante.usarTeclado = false;
-
         casillaDestino = grid.WorldToCell(rb.position);
         rb.position = Centro(casillaDestino);
-        InicializarModoBoss(guante);
+        InicializarModoBoss();
     }
 
     void FixedUpdate()

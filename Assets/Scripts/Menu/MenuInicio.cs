@@ -1,5 +1,8 @@
+using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
@@ -37,13 +40,45 @@ public class MenuInicio : MonoBehaviour
     private bool mandosElegidos = false;
     private GameObject panelActual;
 
+    // Aviso debajo de START ("Falta: ...") y bocadillo "¿Cómo jugar?" junto a la burbuja ?
+    private TMP_Text avisoStart;
+    private RectTransform bocadilloAyuda;
+    private RectTransform botonAyuda;
+    private RectTransform brilloAyuda;
+    private Vector2 posBocadillo;
+
+    // Carteles J1 / IA encima de los personajes al terminar de elegir
+    private readonly List<GameObject> cartelesPersonaje = new List<GameObject>();
+    private bool mostrandoIA = false;
+
+    // Eleccion de personaje por turnos: cada jugador elige con SU mando / lado del teclado
+    private int frameAbrirPersonaje = -1;
+    private float ultimoX = 0f;
+
     private int jugadorEligiendo = 0;
     private bool[] colorUsado = new bool[GameSettings.MaxPlayers];
     private Image[] dibujosColor;
 
     private void Start()
     {
+        // Moverse por los botones con flechas / WASD / mando y pulsar con Enter / Espacio / A
+        NavegacionMenu nav = gameObject.AddComponent<NavegacionMenu>();
+        nav.panelActual = () => panelActual;
+        // Pantallas que usan las teclas a su manera: unirse con los mandos, el tutorial
+        // (izquierda / derecha pasan de pagina) y elegir personaje por turnos
+        nav.ignorar = () => (panelMandos != null && panelActual == panelMandos.gameObject) ||
+                            (panelTutorial != null && panelActual == panelTutorial);
+        nav.soloMarcar = EligiendoPorTurnos;
+        // Al volver al menu principal sale marcado el siguiente paso que falta
+        nav.botonAlAbrir = () =>
+        {
+            Button b = panelActual == panelPrincipal ? BotonSiguientePaso() : null;
+            return b != null ? b.gameObject : null;
+        };
+
         PonerDibujosEnBotones();
+        CrearAvisoStart();
+        CrearBocadilloAyuda();
         MostrarPanel(panelPrincipal);
         ActualizarPrincipal();
     }
@@ -62,6 +97,7 @@ public class MenuInicio : MonoBehaviour
     {
         EmpezarEleccionColores();
         MostrarPanel(panelPersonaje);
+        frameAbrirPersonaje = Time.frameCount;   // la pulsacion que abrio la pantalla no elige
     }
 
     // Burbuja "?" de la pantalla principal
@@ -74,6 +110,10 @@ public class MenuInicio : MonoBehaviour
         }
 
         MostrarPanel(panelTutorial);
+
+        // Ya sabe donde esta el tutorial: la burbuja deja de llamar tanto la atencion
+        PlayerPrefs.SetInt("TutorialVisto", 1);
+        PlayerPrefs.Save();
     }
 
     public void VolverAlPrincipal()
@@ -155,19 +195,130 @@ public class MenuInicio : MonoBehaviour
     // Esc o B / ○ en los menús: volver a la pantalla principal
     private void Update()
     {
+        AnimarAyuda();
+
+        // Cuando eligen personaje por turnos, el EventSystem no mueve ni pulsa botones:
+        // asi solo manda el jugador al que le toca
+        if (EventSystem.current != null)
+            EventSystem.current.sendNavigationEvents = !EligiendoPorTurnos();
+
         if (panelActual == null || panelActual == panelPrincipal)
             return;
 
         if (panelMandos != null && panelActual == panelMandos.gameObject)
-            return; // esa pantalla usa B para quitar un mando
+        {
+            return; // esa pantalla usa B para quitar un mando (y vuelve sola al terminar)
+        }
+
+        if (EligiendoPorTurnos())
+            ControlarTurno();
 
         bool esc = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
         if (esc || ControlesJugador.VolverPulsado())
             VolverAlPrincipal();
     }
 
+    // ---------- elegir personaje por turnos ----------
+
+    private bool EligiendoPorTurnos()
+    {
+        return panelActual == panelPersonaje && ControlesJugador.Elegidos &&
+               jugadorEligiendo < GameSettings.HumanPlayers && !mostrandoIA;
+    }
+
+    // Solo escucha al dispositivo del jugador al que le toca:
+    // izquierda / derecha para cambiar de personaje y A / Espacio / Enter para elegir
+    private void ControlarTurno()
+    {
+        if (Time.frameCount == frameAbrirPersonaje)
+            return;
+
+        ControlesJugador.Dispositivo d = ControlesJugador.AsignadoA(jugadorEligiendo);
+        if (d.Vacio)
+            return;
+
+        // Si juega una sola persona con el teclado, sirven los dos lados (WASD y flechas)
+        bool dosLados = GameSettings.HumanPlayers == 1 && d.tipo != ControlesJugador.Tipo.Mando;
+        ControlesJugador.Dispositivo otroLado = ControlesJugador.Dispositivo.Teclado(
+            d.tipo == ControlesJugador.Tipo.TecladoIzquierda
+                ? ControlesJugador.Tipo.TecladoDerecha : ControlesJugador.Tipo.TecladoIzquierda);
+
+        float x = ControlesJugador.Fuente.Movimiento(d).x;
+        if (x == 0f && dosLados)
+            x = ControlesJugador.Fuente.Movimiento(otroLado).x;
+        if (x != 0f && ultimoX == 0f)
+            MoverMarcado(x > 0f ? 1 : -1);
+        ultimoX = x;
+
+        if (ControlesJugador.Fuente.Pulsado(d, ControlesJugador.Accion.Unirse) ||
+            (dosLados && ControlesJugador.Fuente.Pulsado(otroLado, ControlesJugador.Accion.Unirse)))
+        {
+            int c = ColorMarcado();
+            if (c < 0)
+                MoverMarcado(1);
+            else
+                ElegirColor(c);
+        }
+    }
+
+    // ---------- siguiente paso del menu principal ----------
+
+    private Button BotonSiguientePaso()
+    {
+        if (!modoElegido)
+            return BotonQueLlama("AbrirModo");
+        if (!jugadoresElegidos || (panelMandos != null && !mandosElegidos))
+            return BotonQueLlama("AbrirJugadores");
+        if (!personajeElegido)
+            return botonPersonaje;
+        return botonStart;
+    }
+
+    private Button BotonQueLlama(string metodo)
+    {
+        if (panelPrincipal == null)
+            return null;
+        foreach (Button b in panelPrincipal.GetComponentsInChildren<Button>(true))
+            for (int i = 0; i < b.onClick.GetPersistentEventCount(); i++)
+                if (b.onClick.GetPersistentMethodName(i) == metodo)
+                    return b;
+        return null;
+    }
+
+    private int ColorMarcado()
+    {
+        if (EventSystem.current == null)
+            return -1;
+        GameObject sel = EventSystem.current.currentSelectedGameObject;
+        for (int c = 0; c < botonesColor.Length; c++)
+            if (botonesColor[c] != null && botonesColor[c].gameObject == sel && botonesColor[c].interactable)
+                return c;
+        return -1;
+    }
+
+    // Marca el siguiente personaje libre hacia la izquierda o la derecha
+    private void MoverMarcado(int paso)
+    {
+        if (EventSystem.current == null)
+            return;
+        int n = botonesColor.Length;
+        int actual = ColorMarcado();
+        int c = actual < 0 ? (paso > 0 ? -1 : n) : actual;
+        for (int k = 0; k < n; k++)
+        {
+            c = (c + paso + n) % n;
+            if (botonesColor[c] != null && botonesColor[c].interactable)
+            {
+                EventSystem.current.SetSelectedGameObject(botonesColor[c].gameObject);
+                return;
+            }
+        }
+    }
+
     private void EmpezarEleccionColores()
     {
+        QuitarCarteles();
+        mostrandoIA = false;
         personajeElegido = false;
         jugadorEligiendo = 0;
 
@@ -199,7 +350,7 @@ public class MenuInicio : MonoBehaviour
         {
             AsignarColoresIA();
             personajeElegido = true;
-            VolverAlPrincipal();
+            StartCoroutine(EnsenarIAyVolver());
         }
         else
         {
@@ -207,6 +358,310 @@ public class MenuInicio : MonoBehaviour
             // El botón pulsado ya no se puede elegir: marca otro para el mando
             PartidaManager.SeleccionarPrimerBoton(panelPersonaje);
         }
+    }
+
+    // Pone "J1, J2..." encima de los elegidos y "IA" encima de los que llevara la IA,
+    // lo deja un momento y vuelve a la pantalla principal
+    private IEnumerator EnsenarIAyVolver()
+    {
+        mostrandoIA = true;
+        foreach (Button b in botonesColor)
+            if (b != null) b.interactable = false;
+
+        string ias = "";
+        for (int i = 0; i < GameSettings.MaxPlayers; i++)
+        {
+            int c = (int)GameSettings.PlayerColors[i];
+            bool esIA = i >= GameSettings.HumanPlayers;
+            if (c < botonesColor.Length && botonesColor[c] != null)
+                CrearCartel(botonesColor[c].transform, esIA ? "IA" : "J" + (i + 1),
+                            esIA ? new Color(0.45f, 0.35f, 0.8f) : new Color(1f, 0.55f, 0.15f));
+            if (esIA)
+                ias += (ias == "" ? "" : ", ") + GameSettings.NombrePersonaje(GameSettings.PlayerColors[i]);
+        }
+
+        if (ias != "")
+        {
+            TMP_Text t = CrearTexto(panelPersonaje.transform, "Las IA serán: " + ias, 34f,
+                                    new Color(1f, 0.95f, 0.85f), new Color(0.2f, 0.12f, 0.1f));
+            t.rectTransform.anchoredPosition = new Vector2(0f, -330f);
+            cartelesPersonaje.Add(t.gameObject);
+            yield return new WaitForSecondsRealtime(1.0f);
+        }
+        else
+        {
+            yield return new WaitForSecondsRealtime(0.5f);
+        }
+
+        mostrandoIA = false;
+        VolverAlPrincipal();
+    }
+
+    private void CrearCartel(Transform boton, string texto, Color color)
+    {
+        TMP_Text t = CrearTexto(boton, texto, 40f, Color.white, color * 0.7f);
+        t.color = color;
+        t.outlineColor = Color.white;
+        RectTransform rt = t.rectTransform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
+        rt.anchoredPosition = new Vector2(0f, 40f);
+        cartelesPersonaje.Add(t.gameObject);
+    }
+
+    private void QuitarCarteles()
+    {
+        foreach (GameObject g in cartelesPersonaje)
+            if (g != null) Destroy(g);
+        cartelesPersonaje.Clear();
+    }
+
+    private TMP_Text CrearTexto(Transform padre, string texto, float tam, Color color, Color borde)
+    {
+        GameObject obj = new GameObject("Texto", typeof(RectTransform));
+        RectTransform rt = (RectTransform)obj.transform;
+        rt.SetParent(padre, false);
+        rt.sizeDelta = new Vector2(900f, tam * 1.4f);
+        TextMeshProUGUI t = obj.AddComponent<TextMeshProUGUI>();
+        if (textoModo != null)
+            t.font = textoModo.font;
+        t.text = texto;
+        t.fontSize = tam;
+        t.alignment = TextAlignmentOptions.Center;
+        t.color = color;
+        t.raycastTarget = false;
+        t.textWrappingMode = TextWrappingModes.NoWrap;
+        t.outlineColor = borde;
+        t.outlineWidth = 0.25f;
+        return t;
+    }
+
+    // ---------- aviso debajo de START ----------
+
+    private void CrearAvisoStart()
+    {
+        if (botonStart == null)
+            return;
+        RectTransform rs = (RectTransform)botonStart.transform;
+
+        // Barra oscura y redondeada debajo de START, con el texto dentro
+        GameObject barra = new GameObject("AvisoStart", typeof(RectTransform));
+        RectTransform rb = (RectTransform)barra.transform;
+        rb.SetParent(rs.parent, false);
+        rb.anchorMin = rs.anchorMin;
+        rb.anchorMax = rs.anchorMax;
+        rb.pivot = new Vector2(0.5f, 1f);
+        rb.sizeDelta = new Vector2(880f, 48f);
+        rb.anchoredPosition = rs.anchoredPosition + new Vector2(0f, -rs.rect.height * (1f - rs.pivot.y) - 8f);
+        Image ib = barra.AddComponent<Image>();
+        ib.sprite = DibujoPastillaLisa();
+        ib.type = Image.Type.Sliced;
+        ib.color = new Color(0.12f, 0.07f, 0.18f, 0.72f);
+        ib.raycastTarget = false;
+
+        avisoStart = CrearTexto(rb, "", 28f, new Color(1f, 0.93f, 0.75f), new Color(0.18f, 0.1f, 0.2f));
+        avisoStart.outlineWidth = 0f;
+        RectTransform rt = avisoStart.rectTransform;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+    }
+
+    private void ActualizarAvisoStart()
+    {
+        if (avisoStart == null)
+            return;
+
+        List<string> falta = new List<string>();
+        if (!modoElegido) falta.Add("modo");
+        if (!jugadoresElegidos) falta.Add("jugadores");
+        else if (panelMandos != null && !mandosElegidos) falta.Add("mandos");
+        if (!personajeElegido) falta.Add("personaje");
+
+        avisoStart.text = falta.Count == 0 ? "¡Todo listo!" : "Falta: " + string.Join(" · ", falta);
+        avisoStart.color = falta.Count == 0 ? new Color(0.7f, 1f, 0.6f) : new Color(1f, 0.93f, 0.75f);
+    }
+
+    // ---------- bocadillo "¿Cómo jugar?" ----------
+
+    private void CrearBocadilloAyuda()
+    {
+        if (panelPrincipal == null)
+            return;
+        Transform b = panelPrincipal.transform.Find("BotonAyuda");
+        if (b == null)
+            return;
+        botonAyuda = (RectTransform)b;
+
+        // Brillo detras de la burbuja ?
+        GameObject g = new GameObject("BrilloAyuda", typeof(RectTransform));
+        brilloAyuda = (RectTransform)g.transform;
+        brilloAyuda.SetParent(botonAyuda.parent, false);
+        brilloAyuda.SetSiblingIndex(botonAyuda.GetSiblingIndex());   // justo detras
+        brilloAyuda.anchorMin = botonAyuda.anchorMin;
+        brilloAyuda.anchorMax = botonAyuda.anchorMax;
+        brilloAyuda.pivot = botonAyuda.pivot;
+        brilloAyuda.anchoredPosition = botonAyuda.anchoredPosition;
+        brilloAyuda.sizeDelta = botonAyuda.rect.size * 1.9f;
+        Image ib = g.AddComponent<Image>();
+        ib.sprite = DibujoBrillo();
+        ib.color = new Color(1f, 0.93f, 0.6f, 0.7f);
+        ib.raycastTarget = false;
+
+        // Bocadillo blanco con borde lila y piquito hacia la burbuja
+        GameObject o = new GameObject("BocadilloAyuda", typeof(RectTransform));
+        bocadilloAyuda = (RectTransform)o.transform;
+        bocadilloAyuda.SetParent(botonAyuda.parent, false);
+        bocadilloAyuda.anchorMin = botonAyuda.anchorMin;
+        bocadilloAyuda.anchorMax = botonAyuda.anchorMax;
+        bocadilloAyuda.pivot = new Vector2(1f, 0.5f);
+        bocadilloAyuda.sizeDelta = new Vector2(290f, 64f);
+        // El piquito va primero (detras) para que su base quede tapada por el bocadillo
+        GameObject p = new GameObject("Piquito", typeof(RectTransform));
+        RectTransform rp = (RectTransform)p.transform;
+        rp.SetParent(bocadilloAyuda, false);
+        // sale de abajo a la derecha y se alarga en diagonal hacia la burbuja ?
+        rp.anchorMin = rp.anchorMax = new Vector2(0.8f, 0.3f);
+        rp.pivot = new Vector2(0f, 0.5f);       // gira desde la base, pegada al bocadillo
+        rp.sizeDelta = new Vector2(80f, 34f);   // largo, ancho
+        rp.anchoredPosition = Vector2.zero;
+        rp.localRotation = Quaternion.Euler(0f, 0f, -50f);
+        Image ip = p.AddComponent<Image>();
+        ip.sprite = DibujoPiquito();
+        ip.raycastTarget = false;
+
+        GameObject f = new GameObject("Fondo", typeof(RectTransform));
+        RectTransform rf = (RectTransform)f.transform;
+        rf.SetParent(bocadilloAyuda, false);
+        rf.anchorMin = Vector2.zero;
+        rf.anchorMax = Vector2.one;
+        rf.offsetMin = rf.offsetMax = Vector2.zero;
+        Image fondoB = f.AddComponent<Image>();
+        fondoB.sprite = DibujoPastilla();
+        fondoB.type = Image.Type.Sliced;
+        fondoB.raycastTarget = false;
+
+        TMP_Text t = CrearTexto(bocadilloAyuda, "¿Cómo jugar?", 34f, new Color(0.45f, 0.3f, 0.7f), Color.white);
+        t.outlineWidth = 0f;
+        RectTransform rt = t.rectTransform;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+
+        posBocadillo = botonAyuda.anchoredPosition +
+                       new Vector2(-botonAyuda.rect.width * botonAyuda.pivot.x + 30f, botonAyuda.rect.height * 1.05f);   // arriba a la izquierda
+        bocadilloAyuda.anchoredPosition = posBocadillo;
+    }
+
+    // La burbuja ? se mueve un poco y brilla; hasta que se abre el tutorial por primera vez,
+    // el bocadillo late para que se vea
+    private void AnimarAyuda()
+    {
+        if (botonAyuda == null || bocadilloAyuda == null)
+            return;
+
+        float t = Time.unscaledTime;
+        botonAyuda.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 2f) * 6f);
+
+        bool primeraVez = PlayerPrefs.GetInt("TutorialVisto", 0) == 0;
+        float latido = primeraVez ? 1f + Mathf.Abs(Mathf.Sin(t * 3f)) * 0.1f : 1f;
+        bocadilloAyuda.localScale = new Vector3(latido, latido, 1f);
+        bocadilloAyuda.anchoredPosition = posBocadillo + new Vector2(0f, Mathf.Sin(t * 2f) * 4f);
+
+        bool visible = panelActual == panelPrincipal;
+        bocadilloAyuda.gameObject.SetActive(visible);
+        if (brilloAyuda != null)
+        {
+            brilloAyuda.gameObject.SetActive(visible);
+            float b = 0.95f + Mathf.Sin(t * 2.5f) * 0.08f;
+            brilloAyuda.localScale = new Vector3(b, b, 1f);
+        }
+    }
+
+    // ---------- dibujos hechos por codigo (no hace falta ningun png) ----------
+
+    private static Sprite pastilla, piquito, brillo;
+    private static readonly Color Lila = new Color(0.59f, 0.43f, 0.82f);
+
+    // Rectangulo redondeado blanco con borde lila (se estira con 9-slice)
+    private static Sprite DibujoPastilla()
+    {
+        if (pastilla != null) return pastilla;
+        const int w = 96, h = 64, r = 30, borde = 4;
+        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float cx = Mathf.Clamp(x + 0.5f, r, w - r), cy = Mathf.Clamp(y + 0.5f, r + 1, h - r - 1);
+                float d = r + 1 - Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy)); // dentro > 0
+                float a = Mathf.Clamp01(d);
+                Color c = d > borde + 0.5f ? Color.white : Color.Lerp(Lila, Color.white, Mathf.Clamp01(d - borde));
+                c.a = a;
+                tex.SetPixel(x, y, c);
+            }
+        tex.Apply();
+        pastilla = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0,
+                                 SpriteMeshType.FullRect, new Vector4(r + 2, r + 2, r + 2, r + 2));
+        return pastilla;
+    }
+
+    // Rectangulo redondeado blanco sin borde (se tiñe con el color de la Image)
+    private static Sprite pastillaLisa;
+    private static Sprite DibujoPastillaLisa()
+    {
+        if (pastillaLisa != null) return pastillaLisa;
+        const int w = 64, h = 48, r = 23;
+        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float cx = Mathf.Clamp(x + 0.5f, r, w - r), cy = Mathf.Clamp(y + 0.5f, r + 1, h - r - 1);
+                float d = r + 1 - Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy));
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(d)));
+            }
+        tex.Apply();
+        pastillaLisa = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0,
+                                     SpriteMeshType.FullRect, new Vector4(r + 1, r + 1, r + 1, r + 1));
+        return pastillaLisa;
+    }
+
+    // Triangulo que apunta a la derecha (blanco con borde lila)
+    private static Sprite DibujoPiquito()
+    {
+        if (piquito != null) return piquito;
+        const int w = 32, h = 36;
+        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float dy = Mathf.Abs(y + 0.5f - h / 2f) / (h / 2f);   // 0 en el centro, 1 arriba/abajo
+                float lim = w * (1f - dy);                            // hasta donde llega el triangulo
+                float d = lim - (x + 0.5f);
+                Color c = d > 5f ? Color.white : Lila;
+                if (x < 3) c = Color.white;                           // el lado pegado al bocadillo sin borde
+                c.a = Mathf.Clamp01(d);
+                tex.SetPixel(x, y, c);
+            }
+        tex.Apply();
+        piquito = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0f, 0.5f), 100f);
+        return piquito;
+    }
+
+    // Circulo de luz suave
+    private static Sprite DibujoBrillo()
+    {
+        if (brillo != null) return brillo;
+        const int n = 128;
+        Texture2D tex = new Texture2D(n, n, TextureFormat.RGBA32, false);
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(n / 2f, n / 2f)) / (n / 2f);
+                float a = Mathf.Clamp01(1f - d);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a * a));
+            }
+        tex.Apply();
+        brillo = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
+        return brillo;
     }
 
     private void AsignarColoresIA()
@@ -265,7 +720,7 @@ public class MenuInicio : MonoBehaviour
         }
         else
         {
-            textoPersonaje.text = "Personaje: —";
+            textoPersonaje.text = jugadoresElegidos ? "Personaje: —" : "Personaje: primero elige jugadores";
         }
 
         botonPersonaje.interactable = jugadoresElegidos;
@@ -273,6 +728,8 @@ public class MenuInicio : MonoBehaviour
         botonStart.interactable =
             modoElegido && jugadoresElegidos && personajeElegido &&
             (mandosElegidos || panelMandos == null);
+
+        ActualizarAvisoStart();
     }
 
     private string NombreModo(GameSettings.GameMode modo)
