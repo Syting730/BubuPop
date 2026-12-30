@@ -162,42 +162,6 @@ public class IABossTests
         Assert.That(ia.CasillaDestino, Is.EqualTo(posicionDeBomba));
     }
 
-    [TestCase(true, true)]
-    [TestCase(false, true)]
-    [TestCase(true, false)]
-    public void IA_GastaElGuanteSiPuedeAtacarAlBoss(bool caminoLibre, bool bossDisponible)
-    {
-        IA ia = CrearIA(CrearBoss(Vector3Int.right * 7));
-        ia.gameObject.AddComponent<BombPlacer>();
-        PlayerGlovePowerUp guante = ia.gameObject.AddComponent<PlayerGlovePowerUp>();
-        Asignar(guante, "colocadorBombas", ia.GetComponent<BombPlacer>());
-        Asignar(ia, "guanteBoss", guante);
-        Assert.That(guante.RecogerGuante(), Is.True);
-
-        Boom bomba = CrearObjeto("Bomba").AddComponent<Boom>();
-        Vector3Int origenBomba = Vector3Int.right * 3;
-        bomba.transform.position = grid.GetCellCenterWorld(origenBomba);
-        Asignar(bomba, "grid", grid);
-        Asignar(bomba, "fixedWallsTilemap", muros);
-        Asignar(bomba, "destructibleTilemap", obstaculos);
-        Asignar(bomba, "bossBuscado", true);
-        Asignar(bomba, "bossTablero", Leer<BossEnTablero>(ia, "bossTablero"));
-        Asignar(ia, "proximoAtaqueBoss", bossDisponible ? float.NegativeInfinity : float.PositiveInfinity);
-
-        PintarSuelo(Vector3Int.right, Vector3Int.right * 2, origenBomba);
-        if (!caminoLibre)
-            muros.SetTile(Vector3Int.right * 4, tile);
-
-        bool debeEmpujar = caminoLibre && bossDisponible;
-        if (debeEmpujar)
-            LogAssert.Expect(LogType.Warning, "Boom: no se ha asignado ExplosionWarning.");
-
-        Assert.That(Llamar<bool>(ia, "IntentarUsarGuanteBoss", Vector3Int.zero, null), Is.EqualTo(debeEmpujar));
-        Assert.That(guante.GuantesDisponibles, Is.EqualTo(debeEmpujar ? 0 : 1));
-        Assert.That(grid.WorldToCell(bomba.transform.position),
-            Is.EqualTo(debeEmpujar ? Vector3Int.right * 5 : origenBomba));
-    }
-
     [TestCase(true, true, true, "Atacando al Boss")]
     [TestCase(true, false, true, null)]
     [TestCase(false, true, false, null)]

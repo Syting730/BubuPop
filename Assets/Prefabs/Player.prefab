@@ -107,7 +107,6 @@ GameObject:
   - component: {fileID: 7630599265655159818}
   - component: {fileID: 5731419178733493533}
   - component: {fileID: 1313298863084507060}
-  - component: {fileID: 7984695170122180177}
   - component: {fileID: 7302931211876105965}
   - component: {fileID: 7302931211876105966}
   m_Layer: 0
@@ -325,20 +324,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerShieldPowerUps
   duracionEscudo: 5
   efectoVisualEscudo: {fileID: 511601415907465128}
---- !u!114 &7984695170122180177
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1264043348752207164}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3363a45c4e3643348ab6ec4fea3d5fed, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerGlovePowerUp
-  distanciaEmpujeGuante: 2
-  teclaUsarGuante: 31
 --- !u!114 &7302931211876105965
 MonoBehaviour:
   m_ObjectHideFlags: 0
