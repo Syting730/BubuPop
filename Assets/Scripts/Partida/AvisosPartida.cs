@@ -76,7 +76,7 @@ public class AvisosPartida : MonoBehaviour
 
     // ---------- Quien lleva el diamante se ve mas grande ----------
 
-    private void Agrandar(GameObject portador)
+    public void Agrandar(GameObject portador)
     {
         if (portador == grande)
             return;
@@ -102,6 +102,13 @@ public class AvisosPartida : MonoBehaviour
         }
     }
 
+    // Para los tests: pone el tamano de golpe (en el juego crece poco a poco)
+    public void PonerFactor(float nuevo)
+    {
+        factor = nuevo;
+        Aplicar();
+    }
+
     // Crece el dibujo pero el colisionador se encoge lo mismo: choca igual que antes
     private void Aplicar()
     {
@@ -121,7 +128,7 @@ public class AvisosPartida : MonoBehaviour
         }
     }
 
-    private void Restaurar()
+    public void Restaurar()
     {
         if (grande == null)
             return;

@@ -101,6 +101,10 @@ public class PartidaManager : MonoBehaviour
 
     private void Update()
     {
+        // Mientras se cambia de escena (carga o burbuja) no se pausa ni se vuelve a pulsar nada
+        if (Transiciones.Tapando)
+            return;
+
         if (partidaTerminada)
         {
             // En la pantalla final, Esc / Start vuelve al menu principal
@@ -392,16 +396,20 @@ public class PartidaManager : MonoBehaviour
 
     public void VolverAJugar()
     {
-        Time.timeScale = 1f;
+        // La partida se queda congelada detras de la pantalla de carga;
+        // Transiciones vuelve a poner el tiempo normal al cambiar de escena
+        Time.timeScale = 0f;
 
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        // Otra vez: su pantalla de carga y se vuelve a entrar (#063)
+        Transiciones.CargarTablero(SceneManager.GetActiveScene().name);
     }
 
     public void MenuPrincipal()
     {
-        Time.timeScale = 1f;
+        Time.timeScale = 0f;   // congelada mientras se cierra la burbuja (luego vuelve a 1)
         GameSettings.SettingsChosen = false;
-        SceneManager.LoadScene("Menu inicio");
+        // Al menu: la pantalla se cierra en una burbuja (#063)
+        Transiciones.IrAlMenu("Menu inicio");
     }
 
     public int IndiceDe(GameObject jugador)

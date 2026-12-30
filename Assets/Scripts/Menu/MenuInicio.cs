@@ -66,7 +66,8 @@ public class MenuInicio : MonoBehaviour
         nav.panelActual = () => panelActual;
         // Pantallas que usan las teclas a su manera: unirse con los mandos, el tutorial
         // (izquierda / derecha pasan de pagina) y elegir personaje por turnos
-        nav.ignorar = () => (panelMandos != null && panelActual == panelMandos.gameObject) ||
+        nav.ignorar = () => IntroMenu.EnMarcha ||
+                            (panelMandos != null && panelActual == panelMandos.gameObject) ||
                             (panelTutorial != null && panelActual == panelTutorial);
         nav.soloMarcar = EligiendoPorTurnos;
         // Al volver al menu principal sale marcado el siguiente paso que falta
@@ -81,6 +82,14 @@ public class MenuInicio : MonoBehaviour
         CrearBocadilloAyuda();
         MostrarPanel(panelPrincipal);
         ActualizarPrincipal();
+
+        // Entrada animada (#063): solo la primera vez que se abre el juego.
+        // Las demas veces todo sale ya en su sitio, pero flotando un poco igual.
+        IntroMenu intro = gameObject.AddComponent<IntroMenu>();
+        if (!intro.Preparar(panelPrincipal))
+            Destroy(intro);
+        else if (IntroMenu.YaVista)
+            intro.Terminar();
     }
 
     public void AbrirModo()
@@ -135,11 +144,11 @@ public class MenuInicio : MonoBehaviour
         GameSettings.SettingsChosen = true;
 
         if (GameSettings.SelectedMode == GameSettings.GameMode.AsaltoDiamante)
-            SceneManager.LoadScene("TableroAD");
+            Transiciones.CargarTablero("TableroAD");
         else if (GameSettings.SelectedMode == GameSettings.GameMode.BossVolcan)
-            SceneManager.LoadScene("TableroBoss");
+            Transiciones.CargarTablero("TableroBoss");
         else
-            SceneManager.LoadScene("Tablero");
+            Transiciones.CargarTablero("Tablero");
     }
 
     public void ElegirClasico()
@@ -196,6 +205,9 @@ public class MenuInicio : MonoBehaviour
     private void Update()
     {
         AnimarAyuda();
+
+        if (IntroMenu.EnMarcha)
+            return;   // durante la entrada no se puede tocar el menu
 
         // Cuando eligen personaje por turnos, el EventSystem no mueve ni pulsa botones:
         // asi solo manda el jugador al que le toca
@@ -386,11 +398,11 @@ public class MenuInicio : MonoBehaviour
                                     new Color(1f, 0.95f, 0.85f), new Color(0.2f, 0.12f, 0.1f));
             t.rectTransform.anchoredPosition = new Vector2(0f, -330f);
             cartelesPersonaje.Add(t.gameObject);
-            yield return new WaitForSecondsRealtime(1.0f);
+            yield return new WaitForSecondsRealtime(0.4f);
         }
         else
         {
-            yield return new WaitForSecondsRealtime(0.5f);
+            yield return new WaitForSecondsRealtime(0.2f);
         }
 
         mostrandoIA = false;
@@ -819,8 +831,10 @@ public class MenuInicio : MonoBehaviour
 
         panelActual = panel;
 
-        // Para moverse con el mando o las flechas: deja marcado el primer botón
-        if (panelMandos == null || panel != panelMandos.gameObject)
+        // Elegir personaje por turnos: deja marcado el primero para el mando / teclado.
+        // En las demas pantallas lo hace NavegacionMenu (y solo si no se esta usando el raton,
+        // para que al volver al menu no se marque Modo de juego sin haberlo elegido)
+        if (panel == panelPersonaje)
             PartidaManager.SeleccionarPrimerBoton(panel);
     }
 }

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 213aa3b1379e481dbc2ddddf1bd6497e, type: 3}
+  m_Name: ConfigTransiciones
+  m_EditorClassIdentifier: Assembly-CSharp::ConfigTransiciones
+  fondoClasico: {fileID: 6025098001807826602, guid: 8deb90825ccb466a811a4931e34b2d14, type: 3}
+  fondoDiamante: {fileID: 8348484131566448052, guid: 2c320445666543dea9e01860972ee3a5, type: 3}
+  fondoVolcan: {fileID: 2968933232252746553, guid: 459c1c7ac2bf4c73ba48024be8369fea, type: 3}
+  logoClasico: {fileID: -6129407692978914199, guid: e332a36c901cba747add0b7a27216dfd, type: 3}
+  logoDiamante: {fileID: 1857820820543059913, guid: fa90225b03df43e4897c1bfb895473e5, type: 3}
+  logoVolcan: {fileID: 5100321760860258439, guid: 73d7a02131fc1284c835e0d8be32ce71, type: 3}
+  burbuja: {fileID: 21300000, guid: 2d14c0cd363d2654cb7f8fd709d7888e, type: 3}
+  fuenteTitulo: {fileID: 11400000, guid: 548961e08dd3ee24ead9d539eee3e05a, type: 2}
+  fuenteTexto: {fileID: 11400000, guid: 951f2b181a47c50498a0b9d173d06bba, type: 2}

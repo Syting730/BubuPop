@@ -11,6 +11,16 @@ public class CuentaAtras : MonoBehaviour
 {
     public static bool EnMarcha { get; private set; }
 
+    // Cada Play en el editor empieza de cero (el proyecto no recarga el codigo al dar a Play)
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void Reiniciar()
+    {
+        EnMarcha = false;
+        // Si el Play anterior se paro en pausa o en la cuenta atras, el tiempo se quedaba
+        // congelado (timeScale = 0) y el juego y los tests que esperan tiempo no avanzaban
+        Time.timeScale = 1f;
+    }
+
     private const float PorNumero = 0.8f;
 
     private TextMeshProUGUI texto;
@@ -63,6 +73,10 @@ public class CuentaAtras : MonoBehaviour
     {
         EnMarcha = true;
         Time.timeScale = 0f;
+
+        // Si aun se ve la pantalla de carga, se espera a que se vaya (#063)
+        while (Transiciones.Tapando)
+            yield return null;
 
         foreach (string n in new[] { "3", "2", "1" })
         {

@@ -16,13 +16,16 @@ public class NavegacionMenu : MonoBehaviour
     public Func<bool> soloMarcar;          // otro script mueve la seleccion: aqui solo se ve cual esta marcado
     public Func<GameObject> botonAlAbrir;  // boton que sale marcado al abrir una pantalla (si no, el primero)
 
-    [SerializeField] private float escalaMarcado = 1.06f;
+    [SerializeField] private float escalaMarcado = 1f;   // el marcado no crece (solo sube un poco, como con el raton)
 
     [SerializeField] private float esperaAlAbrir = 0.2f;   // al salir una pantalla, no se pulsa nada sin querer
     [SerializeField] private float esperaRepetir = 0.3f;   // al dejar pulsada una flecha, cuanto tarda en repetir
     [SerializeField] private float ratonParaQuitar = 40f;  // pixeles que hay que mover el raton para que mande el raton
 
     private GameObject marcado;
+    private const float VelocidadEscala = 10f;   // el boton marcado crece / vuelve poco a poco, sin saltos
+    private readonly System.Collections.Generic.Dictionary<Transform, Vector3> volviendo =
+        new System.Collections.Generic.Dictionary<Transform, Vector3>();
     private GameObject marcadoAntes;   // el ultimo boton marcado (para volver a el)
     private Vector3 escalaOriginal = Vector3.one;
     private GameObject antesDeEspacio;
@@ -83,9 +86,12 @@ public class NavegacionMenu : MonoBehaviour
             marcarAlAbrir = true;
         }
 
-        // Si se mueve el raton de verdad (no un temblor), manda el raton
+        // Si se mueve el raton de verdad (no un temblor) o se hace clic, manda el raton
         if (Mouse.current != null)
         {
+            if (Mouse.current.leftButton.wasPressedThisFrame || Mouse.current.rightButton.wasPressedThisFrame)
+                ultimoRaton = Time.unscaledTime;
+
             ratonMovido = Mathf.Max(0f, ratonMovido - 60f * Time.unscaledDeltaTime) +
                           Mouse.current.delta.ReadValue().magnitude;
             if (ratonMovido > ratonParaQuitar)
@@ -134,6 +140,8 @@ public class NavegacionMenu : MonoBehaviour
     // Se hace aqui para no pulsar dos veces si el EventSystem ya cambio de pantalla.
     private void LateUpdate()
     {
+        AnimarEscalas();
+
         EventSystem es = EventSystem.current;
         if (es == null || !es.sendNavigationEvents || (ignorar != null && ignorar()))
             return;
@@ -204,7 +212,7 @@ public class NavegacionMenu : MonoBehaviour
         EventSystem es = EventSystem.current;
         if (marcado != null)
         {
-            marcado.transform.localScale = escalaOriginal;
+            volviendo[marcado.transform] = escalaOriginal;   // vuelve a su tamano poco a poco
             if (es != null)
                 ExecuteEvents.Execute(marcado, new PointerEventData(es), ExecuteEvents.pointerExitHandler);
         }
@@ -215,15 +223,51 @@ public class NavegacionMenu : MonoBehaviour
 
         if (marcado != null)
         {
-            escalaOriginal = marcado.transform.localScale;
-            marcado.transform.localScale = escalaOriginal * escalaMarcado;
+            // Si estaba volviendo a su tamano, su tamano de verdad es el que se guardo
+            if (volviendo.TryGetValue(marcado.transform, out Vector3 guardada))
+            {
+                escalaOriginal = guardada;
+                volviendo.Remove(marcado.transform);
+            }
+            else
+            {
+                escalaOriginal = marcado.transform.localScale;
+            }
             if (es != null)
                 ExecuteEvents.Execute(marcado, new PointerEventData(es), ExecuteEvents.pointerEnterHandler);
         }
     }
 
+    // El marcado va creciendo hasta su tamano "marcado" y los demas vuelven al suyo
+    private void AnimarEscalas()
+    {
+        float k = 1f - Mathf.Exp(-VelocidadEscala * Time.unscaledDeltaTime);
+        if (marcado != null)
+            marcado.transform.localScale = Vector3.Lerp(marcado.transform.localScale, escalaOriginal * escalaMarcado, k);
+
+        if (volviendo.Count == 0)
+            return;
+        var listos = new System.Collections.Generic.List<Transform>();
+        foreach (var par in volviendo)
+        {
+            if (par.Key == null) { listos.Add(par.Key); continue; }
+            par.Key.localScale = Vector3.Lerp(par.Key.localScale, par.Value, k);
+            if ((par.Key.localScale - par.Value).sqrMagnitude < 0.00001f)
+            {
+                par.Key.localScale = par.Value;
+                listos.Add(par.Key);
+            }
+        }
+        foreach (Transform t in listos)
+            volviendo.Remove(t);
+    }
+
     private void OnDisable()
     {
         Marcar(null);
+        foreach (var par in volviendo)
+            if (par.Key != null)
+                par.Key.localScale = par.Value;
+        volviendo.Clear();
     }
 }
