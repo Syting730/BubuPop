@@ -160,13 +160,20 @@ MonoBehaviour:
   m_GameObject: {fileID: 45104104}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3e415653acfceef4390c2da397083309, type: 3}
+  m_Script: {fileID: 11500000, guid: 82ed000c24352ab46a4a95c4ae30ba0a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AvisoSuelo
   prefabAviso: {fileID: 622533300543541016, guid: a22169eee354554479127722feacddfa, type: 3}
   color: {r: 1, g: 0, b: 0, a: 0.6}
+  spriteFuego: {fileID: 21300000, guid: be1f0cc2f6049ba4e8829aed3c65b87f, type: 3}
+  spriteErupcion: {fileID: 21300000, guid: 5fb372bcce2595844aafe02ae930ba31, type: 3}
+  spriteFase: {fileID: 21300000, guid: 9a7b144e6c2707d46bb6f1b426aaa8a5, type: 3}
   duracion: 1
+  duracionFase: 1.2
   grid: {fileID: 0}
+  suelo: {fileID: 0}
+  muros: {fileID: 0}
+  boss: {fileID: 0}
 --- !u!1 &85396507
 GameObject:
   m_ObjectHideFlags: 0
@@ -5867,7 +5874,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 767066197}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 963d2e178a8e1864c82d96d5fedee962, type: 3}
+  m_Script: {fileID: 11500000, guid: fcf80100b63a25b46adf7206994058a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Fuego
   boss: {fileID: 0}
@@ -5876,6 +5883,7 @@ MonoBehaviour:
   volcan: {fileID: 0}
   prefabFuego: {fileID: 257022280098356504, guid: b69902aca0efa1b4bae59790e908669d, type: 3}
   radioVolcan: 0
+  retrasoPorCasilla: 0.03
 --- !u!114 &767066205
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5901,7 +5909,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 767066197}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 705b1d8982e1e7142ac62a2ae0a1bff5, type: 3}
+  m_Script: {fileID: 11500000, guid: 64eab78832395ed4abc6c26a801087ee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Erupcion
   cantidadBolas: 4
@@ -7477,7 +7485,7 @@ MonoBehaviour:
   tiempoExplosion: 2
   factorVelocidad: 0.8
   distanciaPowerUp: 5
-  preferenciaHumanos: 6
+  preferenciaHumanos: 2
   estado: 
 --- !u!1 &1226437991
 GameObject:
@@ -8659,6 +8667,11 @@ MonoBehaviour:
   fuente: {fileID: 11400000, guid: 548961e08dd3ee24ead9d539eee3e05a, type: 2}
   tamanoPuntos: 44
   escala: 0.85
+  mostrarVidas: 0
+  corazon: {fileID: 0}
+  corazonVacio: {fileID: 0}
+  maxVidas: 3
+  desplazamiento: {x: 0, y: 0}
   duracionEscudo: 5
   duracionPatin: 5
 --- !u!1 &1432798140
@@ -8947,7 +8960,7 @@ MonoBehaviour:
   tiempoExplosion: 2
   factorVelocidad: 0.8
   distanciaPowerUp: 5
-  preferenciaHumanos: 6
+  preferenciaHumanos: 2
   estado: 
 --- !u!1 &1517335680
 GameObject:
@@ -9896,7 +9909,7 @@ MonoBehaviour:
   tiempoExplosion: 2
   factorVelocidad: 0.8
   distanciaPowerUp: 5
-  preferenciaHumanos: 6
+  preferenciaHumanos: 2
   estado: 
 --- !u!114 &1645240738
 MonoBehaviour:
@@ -10916,6 +10929,11 @@ MonoBehaviour:
   fuente: {fileID: 11400000, guid: 548961e08dd3ee24ead9d539eee3e05a, type: 2}
   tamanoPuntos: 44
   escala: 0.85
+  mostrarVidas: 0
+  corazon: {fileID: 0}
+  corazonVacio: {fileID: 0}
+  maxVidas: 3
+  desplazamiento: {x: 0, y: 0}
   duracionEscudo: 5
   duracionPatin: 5
 --- !u!114 &2000067406
@@ -10951,6 +10969,11 @@ MonoBehaviour:
   fuente: {fileID: 11400000, guid: 548961e08dd3ee24ead9d539eee3e05a, type: 2}
   tamanoPuntos: 44
   escala: 0.85
+  mostrarVidas: 0
+  corazon: {fileID: 0}
+  corazonVacio: {fileID: 0}
+  maxVidas: 3
+  desplazamiento: {x: 0, y: 0}
   duracionEscudo: 5
   duracionPatin: 5
 --- !u!114 &2000067407
@@ -10986,6 +11009,11 @@ MonoBehaviour:
   fuente: {fileID: 11400000, guid: 548961e08dd3ee24ead9d539eee3e05a, type: 2}
   tamanoPuntos: 44
   escala: 0.85
+  mostrarVidas: 0
+  corazon: {fileID: 0}
+  corazonVacio: {fileID: 0}
+  maxVidas: 3
+  desplazamiento: {x: 0, y: 0}
   duracionEscudo: 5
   duracionPatin: 5
 --- !u!1 &2003231637
@@ -11366,7 +11394,7 @@ MonoBehaviour:
   tiempoExplosion: 2
   factorVelocidad: 0.8
   distanciaPowerUp: 5
-  preferenciaHumanos: 6
+  preferenciaHumanos: 2
   estado: 
 --- !u!1 &906880120001
 GameObject:

@@ -9724,7 +9724,7 @@ MonoBehaviour:
   tiempoExplosion: 2
   factorVelocidad: 0.8
   distanciaPowerUp: 5
-  preferenciaHumanos: 6
+  preferenciaHumanos: 2
   estado: 
 --- !u!1 &906880120001
 GameObject:

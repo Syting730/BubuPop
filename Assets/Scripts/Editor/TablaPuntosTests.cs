@@ -119,6 +119,15 @@ public class TablaPuntosTests
             p.GetArrayElementAtIndex(i).objectReferenceValue = sprites[i];
     }
 
+    // Espera (frame a frame) hasta que se cumpla la condición, como mucho 'segundos' de reloj real.
+    // Así el test no depende de lo rápido que vaya el ordenador.
+    private static IEnumerator EsperarHasta(System.Func<bool> condicion, float segundos = 10f)
+    {
+        float limite = Time.realtimeSinceStartup + segundos;
+        while (!condicion() && Time.realtimeSinceStartup < limite)
+            yield return null;
+    }
+
     private static object Llamar(object objeto, string metodo, params object[] args)
     {
         MethodInfo m = objeto.GetType().GetMethod(metodo,
@@ -234,13 +243,12 @@ public class TablaPuntosTests
         GameObject canvas = new GameObject("Canvas_Test", typeof(Canvas));
         TarjetaJugador t = CrearTarjeta("Tarjeta_Test", jugador, 5f, true);
         t.transform.SetParent(canvas.transform, false);
-        yield return null;
-        yield return null;
 
+        yield return EsperarHasta(() => t.VidasMostradas == 3);
         Assert.That(t.VidasMostradas, Is.EqualTo(3), "Empieza con 3 corazones");
 
         dano.TakeDamage();
-        yield return null;
+        yield return EsperarHasta(() => t.VidasMostradas == 2);
 
         Assert.That(t.VidasMostradas, Is.EqualTo(2), "Al recibir daño pierde un corazón");
     }
@@ -311,12 +319,12 @@ public class TablaPuntosTests
 
         PlayerShieldPowerUps escudo = jugador.AddComponent<PlayerShieldPowerUps>();
         SerializedObject datosEscudo = new SerializedObject(escudo);
-        datosEscudo.FindProperty("duracionEscudo").floatValue = 0.75f;
+        datosEscudo.FindProperty("duracionEscudo").floatValue = 3f;
         datosEscudo.ApplyModifiedPropertiesWithoutUndo();
 
         PlayerSkatePowerUp patin = jugador.AddComponent<PlayerSkatePowerUp>();
         SerializedObject datosPatin = new SerializedObject(patin);
-        datosPatin.FindProperty("duracionPatin").floatValue = 0.75f;
+        datosPatin.FindProperty("duracionPatin").floatValue = 3f;
         datosPatin.ApplyModifiedPropertiesWithoutUndo();
 
         BombPlacer colocador = jugador.AddComponent<BombPlacer>();
@@ -328,7 +336,7 @@ public class TablaPuntosTests
         datosColocador.ApplyModifiedPropertiesWithoutUndo();
 
         GameObject canvas = new GameObject("Canvas_Test", typeof(Canvas));
-        TarjetaJugador t = CrearTarjeta("Tarjeta_Test", jugador, 0.75f);
+        TarjetaJugador t = CrearTarjeta("Tarjeta_Test", jugador, 3f);
         t.transform.SetParent(canvas.transform, false);
         yield return null;
 
@@ -336,27 +344,26 @@ public class TablaPuntosTests
 
         // Escudo: se enciende y su anillo de tiempo va bajando
         Assert.IsTrue(escudo.ActivarEscudo());
-        yield return null;
-        yield return new WaitForSeconds(0.2f);
+        yield return EsperarHasta(() => t.Encendido(TarjetaJugador.Hueco.Escudo));
         Assert.IsTrue(t.Encendido(TarjetaJugador.Hueco.Escudo), "Al coger el escudo se enciende");
+
+        yield return EsperarHasta(() => t.TiempoQueQueda(TarjetaJugador.Hueco.Escudo) < 0.99f);
         float queda = t.TiempoQueQueda(TarjetaJugador.Hueco.Escudo);
         Assert.That(queda, Is.GreaterThan(0f).And.LessThan(1f), "El anillo baja con el tiempo");
 
         // Patín
         Assert.IsTrue(patin.ActivarPatin());
-        yield return null;
+        yield return EsperarHasta(() => t.Encendido(TarjetaJugador.Hueco.Patin));
         Assert.IsTrue(t.Encendido(TarjetaJugador.Hueco.Patin), "Al coger el patín se enciende");
 
         // Burbuja +1
         Assert.IsTrue(burbujaExtra.RecogerBombaExtra());
-        yield return null;
+        yield return EsperarHasta(() => t.Encendido(TarjetaJugador.Hueco.BurbujaExtra));
         Assert.IsTrue(t.Encendido(TarjetaJugador.Hueco.BurbujaExtra), "Al coger la burbuja +1 se enciende");
 
-        // Al acabar el tiempo, el escudo y el patín se apagan
-        float limite = Time.realtimeSinceStartup + 4f;
-        while ((escudo.EscudoActivo || patin.PatinActivo) && Time.realtimeSinceStartup < limite)
-            yield return null;
-        yield return null;
+        // Al acabar el tiempo, el escudo y el patín se apagan (como mucho 30 s de reloj real)
+        yield return EsperarHasta(() => !t.Encendido(TarjetaJugador.Hueco.Escudo) &&
+                                        !t.Encendido(TarjetaJugador.Hueco.Patin), 30f);
 
         Assert.IsFalse(t.Encendido(TarjetaJugador.Hueco.Escudo), "Se apaga al acabar el escudo");
         Assert.IsFalse(t.Encendido(TarjetaJugador.Hueco.Patin), "Se apaga al acabar el patín");
