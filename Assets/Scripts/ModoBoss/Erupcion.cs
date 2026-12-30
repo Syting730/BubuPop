@@ -102,7 +102,7 @@ public class Erupcion : MonoBehaviour
         Debug.Log("Erupción: " + casillas.Count + " bolas de fuego");
 
         // 2. Aviso en el suelo
-        yield return aviso.Avisar(casillas);
+        yield return aviso.Avisar(casillas, TipoAviso.Erupcion);
 
         // 3. Caen las bolas: queman a quien esté en esas casillas
         List<GameObject> bolas = MostrarBolas(casillas);
