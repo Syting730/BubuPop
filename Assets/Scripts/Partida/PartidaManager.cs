@@ -1,5 +1,7 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using System.Collections.Generic;
@@ -97,17 +99,32 @@ public class PartidaManager : MonoBehaviour
             else
                 Pausar();
         }
+        else if (enPausa && ControlesJugador.VolverPulsado())
+        {
+            Continuar(); // B / ○ en la pausa: seguir jugando
+        }
+    }
+
+    // Para que el mando pueda pulsar los botones: deja marcado el primero
+    public static void SeleccionarPrimerBoton(GameObject panel)
+    {
+        if (panel == null || EventSystem.current == null)
+            return;
+
+        foreach (Selectable s in panel.GetComponentsInChildren<Selectable>())
+        {
+            if (s.IsInteractable() && s.gameObject.activeInHierarchy)
+            {
+                EventSystem.current.SetSelectedGameObject(s.gameObject);
+                return;
+            }
+        }
     }
 
     private bool PausaPulsada()
     {
-        bool teclado = Keyboard.current != null &&
-            Keyboard.current.escapeKey.wasPressedThisFrame;
-
-        bool mando = Gamepad.current != null &&
-            Gamepad.current.startButton.wasPressedThisFrame;
-
-        return teclado || mando;
+        // Esc en el teclado o Start/Options en CUALQUIER mando
+        return ControlesJugador.PausaPulsada();
     }
 
     public void Pausar()
@@ -124,6 +141,8 @@ public class PartidaManager : MonoBehaviour
 
         if (botonPausa != null)
             botonPausa.SetActive(false);
+
+        SeleccionarPrimerBoton(panelPausa);
     }
 
     public void Continuar()
@@ -136,6 +155,9 @@ public class PartidaManager : MonoBehaviour
 
         if (botonPausa != null)
             botonPausa.SetActive(true);
+
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
     }
 
     private void LateUpdate()
@@ -309,7 +331,10 @@ public class PartidaManager : MonoBehaviour
         Debug.Log("Fin de la partida: " + mensaje);
 
         if (panelFin != null)
+        {
             panelFin.SetActive(true);
+            SeleccionarPrimerBoton(panelFin);
+        }
 
         if (textoGanador != null)
             textoGanador.text = mensaje;

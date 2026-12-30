@@ -13,7 +13,7 @@ Proyecto de la asignatura — Grupo 10.
 3. Si vais a jugar con mando, conectadlo antes de abrir el juego.
 
 ### La IA
-Los personajes que no controla ninguna persona los maneja la IA. La IA
+Los personajes que no controla ninguna persona los maneja la IA.
 
 ### Abrir el proyecto en Unity
 1. Clona el repositorio: https://github.com/Syting730/BubuPop
@@ -46,7 +46,7 @@ Asalto al Diamante
 - Cógelo pasando por encima y llévalo a tu base.
 - Mientras lo llevas vas más lento y no puedes poner burbujas.
 - Si te quitan una vida, el diamante cae al suelo y cualquiera puede cogerlo.
-- Puedes soltarlo cuando quieras con tu tecla de soltar (Q, enter, x del mando).
+- Puedes soltarlo cuando quieras con tu botón de soltar (Q, Ctrl derecho o B / ○ del mando).
 - Puntos: diamante entregado 15, cristal 2, obstáculo roto 1, eliminar a un rival.
 - Gana quien tenga más puntos al acabar el tiempo.
 
@@ -54,19 +54,32 @@ Asalto al Diamante
 Aparecen en el tablero cada cierto tiempo. Se recogen pasando por encima.
 
 - Escudo: invulnerable durante 5 segundos.
-- Guante: permite empujar una burbuja 2 casillas.
 - Burbuja extra: permite tener una burbuja más a la vez (máximo 2 extra).
+- Patín: vas un 50 % más rápido durante 5 segundos.
 
 
 ## Controles
-Hasta 4 jugadores: 2 en el teclado (Jugador 1 y Jugador 2) y 2 con mando (Jugador 3 y Jugador 4).
+Pueden jugar hasta 4 personas. Cada una elige **con qué juega**: la mitad izquierda del
+teclado, la mitad derecha o un mando (Xbox o PlayStation, hasta 4 mandos a la vez).
+Cada personaje solo obedece al teclado o mando de su jugador.
 
-### Teclado — Jugador 1 y Jugador 2
-- Moverse: W A S D y Flechas
-- Poner burbuja: Espacio y Enter 
-- Soltar diamante: Q + Ctrl derecho
-- Usar guante: Q
+### Elegir el mando
+Después de elegir el nº de jugadores sale la pantalla **«Pulsa A para unirte»**:
+- Cada jugador pulsa **A / ✕** en su mando, o **Espacio** / **Enter** en el teclado.
+  El primero que pulsa es el J1, el siguiente el J2…
+- Para cambiar de mando, pulsa **B / ○** (o **Q** / **Ctrl derecho**) y vuelve a unirte con otro.
+- Cuando estáis todos, pulsa **A / ✕** otra vez (o el botón Listo).
 
-### Mando — Jugador 3 y Jugador 4
-El primer mando conectado es el del Jugador 3 y el segundo el del Jugador 4.
-El jugador se mueve con eo stick izquierdo y se utiliza la A/X (Xbox/PlayStation) para poner burbujas, RB/R1 (Xbox/PS) y menú/opciones para pausar el juego.
+
+### Botones
+| Acción | Teclado izquierda | Teclado derecha | Mando (Xbox / PlayStation) |
+|---|---|---|---|
+| Moverse | W A S D | Flechas | Stick izquierdo o cruceta |
+| Poner burbuja | Espacio | Enter | A / ✕ |
+| Soltar diamante | Q | Ctrl o Shift derecho | B / ○ |
+| Pausa | Esc | Esc | Start / Options |
+
+### Menús y pausa
+Funcionan siempre con ratón, teclado y mando:
+- Moverse por los botones: flechas, stick o cruceta. Aceptar: Enter o A / ✕.
+- Volver atrás o salir de la pausa: **Esc** o **B / ○**.

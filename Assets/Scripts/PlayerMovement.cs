@@ -27,12 +27,20 @@ public class PlayerMovement : MonoBehaviour
     private Vector2 movementInput;
     private Rigidbody2D rb;
 
+    // Número de jugador en la partida (0 = J1). -1 = fuera de una partida (tests)
+    private int indiceJugador = -1;
+
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
 
         if (grid == null)
             grid = FindAnyObjectByType<Grid>();
+
+        // En una partida, los controles los decide ControlesJugador (elegidos en el menú)
+        PartidaManager partida = FindAnyObjectByType<PartidaManager>();
+        if (partida != null)
+            indiceJugador = partida.IndiceDe(gameObject);
 
         if (controls != ControlScheme.InputActions)
         {
@@ -56,6 +64,13 @@ public class PlayerMovement : MonoBehaviour
       if (controls == ControlScheme.InputActions)
             return;
 
+        if (indiceJugador >= 0)
+        {
+            movementInput = ControlesJugador.Movimiento(indiceJugador);
+            return;
+        }
+
+        // Fuera de una partida (tests): como antes, con 'controls' y 'numeroMando'
         Vector2 direction = Vector2.zero;
 
         Keyboard keyboard = Keyboard.current;
