@@ -26,6 +26,7 @@ Los personajes que no controla ninguna persona los maneja la IA.
 1. En el menú principal elige:
    - Modo de juego: Clásico o Asalto al Diamante (Boss Volcán todavía no está disponible).
    - Nº de jugadores: de 1 a 4 jugadores reales. El resto de los 4 personajes los controla la IA.
+   - Mandos: cada jugador pulsa A / ✕ en su mando, o Espacio / Enter en el teclado, para unirse (ver Controles).
    - Color: cada jugador real elige su color por turnos. Las IA se quedan con los que sobran.
 2. Pulsa START.
 3. Muévete por los pasillos y pon burbujas. Al cabo de 2 segundos explotan en cruz (2 casillas hacia cada lado):
