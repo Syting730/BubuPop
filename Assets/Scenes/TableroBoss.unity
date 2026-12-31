@@ -168,6 +168,9 @@ MonoBehaviour:
   spriteFuego: {fileID: 21300000, guid: be1f0cc2f6049ba4e8829aed3c65b87f, type: 3}
   spriteErupcion: {fileID: 21300000, guid: 5fb372bcce2595844aafe02ae930ba31, type: 3}
   spriteFase: {fileID: 21300000, guid: 9a7b144e6c2707d46bb6f1b426aaa8a5, type: 3}
+  temblorFuego: 0.06
+  temblorErupcion: 0.12
+  temblorFase: 0.05
   duracion: 1
   duracionFase: 1.2
   grid: {fileID: 0}
@@ -5834,7 +5837,7 @@ MonoBehaviour:
   vidaMaxima: 60
   danoPorImpacto: 3
   vidaFase2: 30
-  vidaFase3: 20
+  vidaFase3: 21
   duracionFuego:
   - 1
   - 2
@@ -6791,8 +6794,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.098, y: 0.217}
   m_AnchorMax: {x: 0.977, y: 0.783}
-  m_AnchoredPosition: {x: 0, y: 5}
-  m_SizeDelta: {x: 0, y: 10}
+  m_AnchoredPosition: {x: 0, y: 2.5}
+  m_SizeDelta: {x: 0, y: 5}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1025416645
 MonoBehaviour:
@@ -9581,7 +9584,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -2312513700463646816, guid: 68b4684e66bfd1348a8b5f61661f9d7d, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 68b4684e66bfd1348a8b5f61661f9d7d, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -10230,8 +10233,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.098, y: 0.217}
   m_AnchorMax: {x: 0.977, y: 0.783}
-  m_AnchoredPosition: {x: -37.5, y: 0}
-  m_SizeDelta: {x: -679, y: -18}
+  m_AnchoredPosition: {x: 301, y: 0}
+  m_SizeDelta: {x: -2, y: -18}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1859343373
 MonoBehaviour:
@@ -10654,7 +10657,7 @@ MonoBehaviour:
   m_text: 5:00
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 548961e08dd3ee24ead9d539eee3e05a, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 95713c07214a4368a9fc0d3650a12d4a, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 11bdc79d05fc4234386ce1524018a50b, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

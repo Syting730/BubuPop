@@ -10962,7 +10962,7 @@ MonoBehaviour:
   m_text: 3:00
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 548961e08dd3ee24ead9d539eee3e05a, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 95713c07214a4368a9fc0d3650a12d4a, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 279ac83a312f4884a9b54994b01650d9, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -11186,9 +11186,9 @@ MonoBehaviour:
   diamante: {fileID: 0}
   intervalo: 6
   maximo: 3
-  spriteCristal: {fileID: -3078083934616155285, guid: 5ecf85b9d5824754a815f7620b37d78e, type: 3}
+  spriteCristal: {fileID: 21300000, guid: 5ecf85b9d5824754a815f7620b37d78e, type: 3}
   color: {r: 0.55, g: 0.95, b: 1, a: 1}
-  tamano: 0.45
+  tamano: 0.906
 --- !u!4 &1834720360
 Transform:
   m_ObjectHideFlags: 0
