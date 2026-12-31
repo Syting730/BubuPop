@@ -5679,6 +5679,7 @@ GameObject:
   - component: {fileID: 767066204}
   - component: {fileID: 767066205}
   - component: {fileID: 767066206}
+  - component: {fileID: 767066207}
   m_Layer: 0
   m_Name: Boss
   m_TagString: Untagged
@@ -5779,7 +5780,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 3
+  m_SortingOrder: 2
   m_MaskInteraction: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
   m_Color: {r: 0.69803923, g: 0.13333334, b: 0.13333334, a: 1}
@@ -5923,6 +5924,20 @@ MonoBehaviour:
   puntos: {fileID: 0}
   prefabBola: {fileID: 5030317750408679009, guid: 10577f8dbd3c5824ea83a423d41523e9, type: 3}
   radioVolcan: 0
+--- !u!114 &767066207
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 767066197}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ccdb0fd32fc74cf79af463f5b5ed3ea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AspectoBoss
+  boss: {fileID: 0}
+  iconoBarra: {fileID: 0}
 --- !u!1 &894458637
 GameObject:
   m_ObjectHideFlags: 0

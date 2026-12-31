@@ -98,6 +98,10 @@ public class Fuego : MonoBehaviour
         List<Vector3Int> casillas = CasillasDeFuego();
 
         // 1. Aviso en el suelo (1 s), con el dibujo del fuego
+        AspectoBoss aspecto = FindAnyObjectByType<AspectoBoss>();
+        if (aspecto != null)
+            aspecto.Lanzar();
+
         yield return aviso.Avisar(casillas, TipoAviso.Fuego);
 
         // 2. Fuego: mientras dura, quema a quien esté dentro
@@ -171,6 +175,7 @@ public class Fuego : MonoBehaviour
             if (escudo != null && escudo.EscudoActivo)
                 continue;
 
+            jugador.MarcarQuemado();
             jugador.TakeDamage();
             quemados.Add(jugador);
             RestarPuntos(jugador);

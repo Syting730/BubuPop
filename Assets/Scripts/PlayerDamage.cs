@@ -24,6 +24,12 @@ public class PlayerDamage : MonoBehaviour
 
     private bool vidasInfinitas = false;
     private bool invulnerable = false;
+    private bool quemado = false;
+
+    public void MarcarQuemado()
+    {
+        quemado = true;
+    }
 
     private void Start()
     {
@@ -46,6 +52,9 @@ public class PlayerDamage : MonoBehaviour
 
     public void TakeDamage()
     {
+        bool porFuego = quemado;
+        quemado = false;
+
         if (isDead || invulnerable)
             return;
 
@@ -54,6 +63,8 @@ public class PlayerDamage : MonoBehaviour
             Debug.Log(playerName + " está protegido por el escudo.");
             return;
         }
+
+        EfectoMuerte.Mostrar(gameObject, porFuego ? TipoMuerte.Quemado : EfectoMuerte.TipoSegunEscena());
 
         currentLives--;
 
