@@ -73,6 +73,8 @@ public class MenuInicio : MonoBehaviour
         // Al volver al menu principal sale marcado el siguiente paso que falta
         nav.botonAlAbrir = () =>
         {
+            if (confirmacion != null && panelActual == confirmacion)
+                return botonNoSalir != null ? botonNoSalir.gameObject : null;   // por defecto "No"
             Button b = panelActual == panelPrincipal ? BotonSiguientePaso() : null;
             return b != null ? b.gameObject : null;
         };
@@ -80,12 +82,23 @@ public class MenuInicio : MonoBehaviour
         PonerDibujosEnBotones();
         CrearAvisoStart();
         CrearBocadilloAyuda();
+        CrearBotonSalir();
+        CrearVolverEnModo();
+
+        // Los 4 del fondo se mueven (antes estaban dibujados en el fondo)
+        personajesMenu = gameObject.AddComponent<PersonajesMenu>();
+        if (!personajesMenu.Montar(BuscarFondoMenu()))
+        {
+            Destroy(personajesMenu);
+            personajesMenu = null;
+        }
         MostrarPanel(panelPrincipal);
         ActualizarPrincipal();
 
         // Entrada animada (#063): solo la primera vez que se abre el juego.
         // Las demas veces todo sale ya en su sitio, pero flotando un poco igual.
         IntroMenu intro = gameObject.AddComponent<IntroMenu>();
+        intro.personajes = personajesMenu;
         if (!intro.Preparar(panelPrincipal))
             Destroy(intro);
         else if (IntroMenu.YaVista)
@@ -213,6 +226,15 @@ public class MenuInicio : MonoBehaviour
         // asi solo manda el jugador al que le toca
         if (EventSystem.current != null)
             EventSystem.current.sendNavigationEvents = !EligiendoPorTurnos();
+
+        // "¿Salir del juego?": Esc / B es "No"
+        if (confirmacion != null && panelActual == confirmacion)
+        {
+            bool escSalir = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+            if (escSalir || ControlesJugador.VolverPulsado())
+                NoSalir();
+            return;
+        }
 
         if (panelActual == null || panelActual == panelPrincipal)
             return;
@@ -579,6 +601,14 @@ public class MenuInicio : MonoBehaviour
         bocadilloAyuda.localScale = new Vector3(latido, latido, 1f);
         bocadilloAyuda.anchoredPosition = posBocadillo + new Vector2(0f, Mathf.Sin(t * 2f) * 4f);
 
+        if (botonSalir != null)
+            botonSalir.localRotation = Quaternion.Euler(0f, 0f, -Mathf.Sin(t * 2f) * 6f);
+        if (bocadilloSalir != null)
+        {
+            bocadilloSalir.anchoredPosition = posBocadilloSalir + new Vector2(0f, Mathf.Sin(t * 2f + 1f) * 4f);
+            bocadilloSalir.gameObject.SetActive(panelActual == panelPrincipal);
+        }
+
         bool visible = panelActual == panelPrincipal;
         bocadilloAyuda.gameObject.SetActive(visible);
         if (brilloAyuda != null)
@@ -587,6 +617,243 @@ public class MenuInicio : MonoBehaviour
             float b = 0.95f + Mathf.Sin(t * 2.5f) * 0.08f;
             brilloAyuda.localScale = new Vector3(b, b, 1f);
         }
+    }
+
+    // ---------- #076 Boton "Salir del juego" ----------
+
+    private RectTransform botonSalir;
+    private PersonajesMenu personajesMenu;
+
+    // La imagen de fondo del menu (la de los 4 personajes)
+    private Image BuscarFondoMenu()
+    {
+        if (panelPrincipal == null || panelPrincipal.transform.parent == null)
+            return null;
+        foreach (Image img in panelPrincipal.transform.parent.GetComponentsInChildren<Image>(true))
+            if (img.sprite != null && img.sprite.name.StartsWith("MenuFondo"))
+                return img;
+        return null;
+    }
+    private RectTransform bocadilloSalir;
+    private Vector2 posBocadilloSalir;
+    private GameObject confirmacion;
+    private Button botonNoSalir;
+
+    public RectTransform BotonSalir => botonSalir;
+    public bool PreguntandoSalir => confirmacion != null && confirmacion.activeSelf;
+
+    // "Elige el modo de juego" no tenia boton Volver (solo Esc): se copia el de "¿Cuántos jugadores?",
+    // en el mismo sitio (abajo en el centro), para que todas las pantallas sean iguales
+    private void CrearVolverEnModo()
+    {
+        if (panelModo == null || panelJugadores == null || panelModo.transform.Find("BotonVolver") != null)
+            return;
+        Transform original = panelJugadores.transform.Find("BotonVolver");
+        if (original == null)
+            return;
+
+        GameObject copia = Instantiate(original.gameObject, panelModo.transform);
+        copia.name = "BotonVolver";
+        copia.transform.SetAsLastSibling();   // encima de la consola
+        copia.SetActive(true);
+
+        Button b = copia.GetComponent<Button>();
+        if (b != null)
+        {
+            for (int i = 0; i < b.onClick.GetPersistentEventCount(); i++)
+                b.onClick.SetPersistentListenerState(i, UnityEngine.Events.UnityEventCallState.Off);
+            b.onClick.AddListener(VolverAlPrincipal);
+        }
+    }
+
+    // Igual que la burbuja ? pero en la esquina de abajo a la izquierda y con una puerta.
+    // En la version web no sale (desde el navegador no se puede cerrar el juego).
+    private void CrearBotonSalir()
+    {
+        if (botonAyuda == null || Application.platform == RuntimePlatform.WebGLPlayer)
+            return;
+
+        GameObject copia = Instantiate(botonAyuda.gameObject, botonAyuda.parent);
+        copia.name = "BotonSalir";
+        botonSalir = (RectTransform)copia.transform;
+        botonSalir.SetSiblingIndex(botonAyuda.GetSiblingIndex() + 1);
+        // Como en un espejo de la ?
+        botonSalir.anchorMin = new Vector2(1f - botonAyuda.anchorMax.x, botonAyuda.anchorMin.y);
+        botonSalir.anchorMax = new Vector2(1f - botonAyuda.anchorMin.x, botonAyuda.anchorMax.y);
+        botonSalir.pivot = new Vector2(1f - botonAyuda.pivot.x, botonAyuda.pivot.y);
+        botonSalir.anchoredPosition = new Vector2(-botonAyuda.anchoredPosition.x, botonAyuda.anchoredPosition.y);
+        botonSalir.localRotation = Quaternion.identity;
+
+        ConfigTransiciones config = Resources.Load<ConfigTransiciones>("ConfigTransiciones");
+        Image img = copia.GetComponent<Image>();
+        if (img != null && config != null && config.botonSalir != null)
+            img.sprite = config.botonSalir;
+        foreach (TMP_Text texto in copia.GetComponentsInChildren<TMP_Text>(true))
+            texto.text = "";   // por si el "?" era un texto
+
+        // La copia traia "AbrirTutorial": se apaga y se pone "¿Salir?"
+        Button b = copia.GetComponent<Button>();
+        if (b != null)
+        {
+            for (int i = 0; i < b.onClick.GetPersistentEventCount(); i++)
+                b.onClick.SetPersistentListenerState(i, UnityEngine.Events.UnityEventCallState.Off);
+            b.onClick.AddListener(PedirSalir);
+        }
+
+        CrearBocadilloSalir();
+    }
+
+    // Bocadillo "Salir del juego" como el de "¿Cómo jugar?", pero al otro lado: el piquito baja hacia la puerta
+    private void CrearBocadilloSalir()
+    {
+        GameObject o = new GameObject("BocadilloSalir", typeof(RectTransform));
+        bocadilloSalir = (RectTransform)o.transform;
+        bocadilloSalir.SetParent(botonSalir.parent, false);
+        bocadilloSalir.anchorMin = botonSalir.anchorMin;
+        bocadilloSalir.anchorMax = botonSalir.anchorMax;
+        bocadilloSalir.pivot = new Vector2(0f, 0.5f);
+        bocadilloSalir.sizeDelta = new Vector2(330f, 64f);   // "Salir del juego": distinto de "Menú principal" del juego
+        LayoutElement le = o.AddComponent<LayoutElement>();
+        le.ignoreLayout = true;
+
+        GameObject p = new GameObject("Piquito", typeof(RectTransform));
+        RectTransform rp = (RectTransform)p.transform;
+        rp.SetParent(bocadilloSalir, false);
+        rp.anchorMin = rp.anchorMax = new Vector2(0.12f, 0.3f);   // cerca del borde izquierdo, encima de la puerta
+        rp.pivot = new Vector2(0f, 0.5f);
+        rp.sizeDelta = new Vector2(80f, 34f);
+        rp.anchoredPosition = Vector2.zero;
+        rp.localScale = new Vector3(-1f, 1f, 1f);                // espejo del de la ?
+        rp.localRotation = Quaternion.Euler(0f, 0f, 50f);         // hacia abajo a la izquierda
+        Image ip = p.AddComponent<Image>();
+        ip.sprite = DibujoPiquito();
+        ip.raycastTarget = false;
+
+        GameObject f = new GameObject("Fondo", typeof(RectTransform));
+        RectTransform rf = (RectTransform)f.transform;
+        rf.SetParent(bocadilloSalir, false);
+        rf.anchorMin = Vector2.zero;
+        rf.anchorMax = Vector2.one;
+        rf.offsetMin = rf.offsetMax = Vector2.zero;
+        Image fondoB = f.AddComponent<Image>();
+        fondoB.sprite = DibujoPastilla();
+        fondoB.type = Image.Type.Sliced;
+        fondoB.raycastTarget = false;
+
+        TMP_Text t = CrearTexto(bocadilloSalir, "Salir del juego", 34f, new Color(0.45f, 0.3f, 0.7f), Color.white);
+        t.outlineWidth = 0f;
+        RectTransform rt = t.rectTransform;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+
+        posBocadilloSalir = botonSalir.anchoredPosition +
+                            new Vector2(botonSalir.rect.width * (1f - botonSalir.pivot.x) - 30f, botonSalir.rect.height * 1.05f);
+        bocadilloSalir.anchoredPosition = posBocadilloSalir;
+    }
+
+    // "¿Salir del juego?" Sí / No (para no salir sin querer)
+    public void PedirSalir()
+    {
+        if (confirmacion == null)
+            CrearConfirmacion();
+        confirmacion.SetActive(true);
+        confirmacion.transform.SetAsLastSibling();
+        panelActual = confirmacion;
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
+    }
+
+    public void NoSalir()
+    {
+        if (confirmacion != null)
+            confirmacion.SetActive(false);
+        panelActual = panelPrincipal;
+        // Se vuelve marcado el boton Salir (donde estaba), no el primero del menu
+        if (EventSystem.current != null && botonSalir != null && botonSalir.gameObject.activeInHierarchy)
+            EventSystem.current.SetSelectedGameObject(botonSalir.gameObject);
+    }
+
+    private void SiSalir()
+    {
+        if (confirmacion != null)
+            confirmacion.SetActive(false);
+        Transiciones.SalirDelJuego(personajesMenu);   // los 4 del menu se van andando y se cierra el juego
+    }
+
+    private void CrearConfirmacion()
+    {
+        Transform lienzo = panelPrincipal.transform.parent;
+
+        confirmacion = new GameObject("ConfirmarSalir", typeof(RectTransform));
+        RectTransform rc = (RectTransform)confirmacion.transform;
+        rc.SetParent(lienzo, false);
+        rc.anchorMin = Vector2.zero;
+        rc.anchorMax = Vector2.one;
+        rc.offsetMin = rc.offsetMax = Vector2.zero;
+        Image velo = confirmacion.AddComponent<Image>();
+        velo.color = new Color(0.05f, 0.03f, 0.1f, 0.55f);   // oscurece el menu y no deja pulsar detras
+
+        RectTransform caja = CrearRect("Caja", rc, Vector2.zero, new Vector2(920f, 380f));   // ancha: el borde y la flechita del marcado no tocan el otro boton
+        Image fondo = caja.gameObject.AddComponent<Image>();
+        fondo.sprite = DibujoPastilla();
+        fondo.type = Image.Type.Sliced;
+        fondo.raycastTarget = false;
+
+        TMP_Text titulo = CrearTexto(caja, "¿Salir del juego?", 60f, new Color(0.38f, 0.24f, 0.62f), Color.white);
+        titulo.outlineWidth = 0f;
+        titulo.rectTransform.anchoredPosition = new Vector2(0f, 80f);
+
+        // Con el mismo estilo que los demas botones (brillo, burbujas e icono); si faltan los dibujos, los de antes
+        ConfigTransiciones config = Resources.Load<ConfigTransiciones>("ConfigTransiciones");
+        CrearBotonConfirmar(caja, "Sí", new Vector2(-215f, -80f), new Color(1f, 0.55f, 0.65f), SiSalir,
+                            config != null ? config.botonSi : null, new Color(0.47f, 0.16f, 0.31f));
+        botonNoSalir = CrearBotonConfirmar(caja, "No", new Vector2(215f, -80f), new Color(0.5f, 0.82f, 0.5f), NoSalir,
+                                           config != null ? config.botonNo : null, new Color(0.16f, 0.35f, 0.16f));
+        confirmacion.SetActive(false);
+    }
+
+    private Button CrearBotonConfirmar(RectTransform padre, string texto, Vector2 pos, Color color,
+                                       UnityEngine.Events.UnityAction alPulsar, Sprite dibujo, Color colorTexto)
+    {
+        // Los dibujos son 760 x 288: el boton tiene esa misma forma
+        Vector2 tam = dibujo != null ? new Vector2(330f, 330f * 288f / 760f) : new Vector2(260f, 110f);
+        RectTransform rb = CrearRect("Boton" + texto, padre, pos, tam);
+        Image img = rb.gameObject.AddComponent<Image>();
+        if (dibujo != null)
+        {
+            img.sprite = dibujo;
+            img.type = Image.Type.Simple;
+            img.preserveAspect = true;
+            img.color = Color.white;
+        }
+        else
+        {
+            img.sprite = DibujoPastilla();
+            img.type = Image.Type.Sliced;
+            img.color = color;
+        }
+        Button b = rb.gameObject.AddComponent<Button>();
+        b.targetGraphic = img;
+        b.onClick.AddListener(alPulsar);
+
+        TMP_Text t = dibujo != null
+            ? CrearTexto(rb, texto, 60f, colorTexto, colorTexto)
+            : CrearTexto(rb, texto, 56f, Color.white, new Color(0.3f, 0.2f, 0.45f));
+        if (dibujo != null)
+            t.outlineWidth = 0f;   // como el texto de los otros botones, sin borde
+        t.rectTransform.anchoredPosition = new Vector2(0f, 3f);   // en el centro del boton
+        return b;
+    }
+
+    private static RectTransform CrearRect(string nombre, Transform padre, Vector2 pos, Vector2 tam)
+    {
+        GameObject o = new GameObject(nombre, typeof(RectTransform));
+        RectTransform rt = (RectTransform)o.transform;
+        rt.SetParent(padre, false);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = tam;
+        return rt;
     }
 
     // ---------- dibujos hechos por codigo (no hace falta ningun png) ----------

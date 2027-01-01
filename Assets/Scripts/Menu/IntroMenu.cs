@@ -16,6 +16,7 @@ using UnityEngine.UI;
 public class IntroMenu : MonoBehaviour
 {
     public static bool YaVista;                 // en esta partida ya se vio la entrada
+    public PersonajesMenu personajes;           // los 4 del fondo: los que saludan saltan a su sitio
     public static bool EnMarcha { get; private set; }
 
     // En el editor el proyecto no recarga el codigo al pulsar Play (Enter Play Mode Options):
@@ -35,7 +36,8 @@ public class IntroMenu : MonoBehaviour
     private const float EntreBotones = 0.35f;
     private const float TiempoBoton = 0.8f;
     private const float TiempoResto = 0.8f;     // la burbuja ?, el aviso de START...
-    private const float EscalaGrande = 1.5f;
+    private const float EscalaMaxima = 1.5f;      // el titulo grande, como mucho 1,5 veces
+    private float EscalaGrande = 1.5f;           // se ajusta para que quepa entero en la pantalla
 
     private enum Fase { Nada, Esperando, Animando, Terminada }
     private Fase fase = Fase.Nada;
@@ -56,6 +58,11 @@ public class IntroMenu : MonoBehaviour
     private Image oscuro;
     private TextMeshProUGUI pulsa;
     private readonly List<RectTransform> saludan = new List<RectTransform>();
+    private readonly List<int> colorSaluda = new List<int>();     // que personaje es cada uno
+    private readonly List<Vector3> inicioSalto = new List<Vector3>();
+    private readonly List<bool> llego = new List<bool>();
+    private const float TiempoSalto = 0.9f;
+    private const float EntreSaltos = 0.15f;
 
     // ---------- Montar ----------
 
@@ -96,6 +103,11 @@ public class IntroMenu : MonoBehaviour
 
         if (titulo != null)
         {
+            // Que el titulo gigante se vea entero (antes se cortaban los lados)
+            float anchoTitulo = titulo.rect.width * titulo.localScale.x;
+            if (anchoTitulo > 0f && rtPanel.rect.width > 0f)
+                EscalaGrande = Mathf.Clamp(0.92f * rtPanel.rect.width / anchoTitulo, 1.05f, EscalaMaxima);
+
             tituloPos = titulo.localPosition;
             tituloEscala = titulo.localScale;
             // Centro de la pantalla visto desde el padre del titulo
@@ -105,6 +117,10 @@ public class IntroMenu : MonoBehaviour
         }
 
         CrearPantallaEspera(rtPanel);
+        // Los del fondo se esconden: los que saludan abajo saltaran a su sitio
+        if (personajes != null)
+            for (int i = 0; i < 4; i++)
+                personajes.Mostrar(i, false);
         PonerEspera(0f);
         fase = Fase.Esperando;
         inicioFase = Time.unscaledTime;
@@ -134,14 +150,16 @@ public class IntroMenu : MonoBehaviour
         rp.SetParent(panel, false);
         p.AddComponent<LayoutElement>().ignoreLayout = true;
         rp.anchorMin = rp.anchorMax = new Vector2(0.5f, 0.5f);
-        rp.anchoredPosition = new Vector2(0f, -120f);
+        rp.anchoredPosition = new Vector2(0f, -250f);   // debajo del titulo grande
         rp.sizeDelta = new Vector2(1300f, 90f);
         pulsa = p.AddComponent<TextMeshProUGUI>();
-        TMP_Text muestra = panel.GetComponentInChildren<TMP_Text>(true);
-        if (muestra != null && muestra.font != null)
-            pulsa.font = muestra.font;
+        // La misma letra que los titulos del juego (TitanOne)
+        ConfigTransiciones config = Resources.Load<ConfigTransiciones>("ConfigTransiciones");
+        if (config != null && config.fuenteTitulo != null)
+            pulsa.font = config.fuenteTitulo;
         pulsa.text = "Pulsa cualquier tecla para empezar";
-        pulsa.fontSize = 58f;
+        pulsa.fontSize = 56f;
+        pulsa.enableVertexGradient = false;
         pulsa.alignment = TextAlignmentOptions.Center;
         pulsa.color = Color.white;
         pulsa.raycastTarget = false;
@@ -172,6 +190,8 @@ public class IntroMenu : MonoBehaviour
             img.preserveAspect = true;
             img.raycastTarget = false;
             saludan.Add(rc);
+            colorSaluda.Add(i);
+            llego.Add(false);
         }
     }
 
@@ -191,6 +211,9 @@ public class IntroMenu : MonoBehaviour
             {
                 fase = Fase.Animando;
                 inicioFase = Time.unscaledTime;
+                inicioSalto.Clear();
+                foreach (RectTransform s in saludan)
+                    inicioSalto.Add(s.position);
             }
         }
         else if (fase == Fase.Animando)
@@ -226,8 +249,9 @@ public class IntroMenu : MonoBehaviour
 
     private float DuracionAnimacion()
     {
+        float saltos = personajes != null ? 0.1f + EntreSaltos * Mathf.Max(0, saludan.Count - 1) + TiempoSalto + 0.05f : 0f;
         float botones = RetrasoBotones + EntreBotones * Mathf.Max(0, NumeroBotones() - 1) + TiempoBoton;
-        return Mathf.Max(TiempoTitulo, Mathf.Max(botones, InicioResto() + TiempoResto));
+        return Mathf.Max(Mathf.Max(TiempoTitulo, saltos), Mathf.Max(botones, InicioResto() + TiempoResto));
     }
 
     // Fase 1: titulo grande que cae y bota; botones escondidos
@@ -299,8 +323,42 @@ public class IntroMenu : MonoBehaviour
             oscuro.color = new Color(0.05f, 0.03f, 0.1f, 0.35f * (1f - fuera));
         if (pulsa != null)
             pulsa.alpha = 1f - fuera;
+        if (personajes == null)
+        {
+            for (int i = 0; i < saludan.Count; i++)
+                saludan[i].anchoredPosition = new Vector2(saludan[i].anchoredPosition.x, 150f - 400f * fuera * fuera);
+            return;
+        }
+
+        // Cada uno salta a su sitio del fondo, haciendose pequeño; al llegar pone su cara
         for (int i = 0; i < saludan.Count; i++)
-            saludan[i].anchoredPosition = new Vector2(saludan[i].anchoredPosition.x, 150f - 400f * fuera * fuera);
+        {
+            if (llego[i] || saludan[i] == null)
+                continue;
+            float p = Mathf.Clamp01((t - 0.1f - EntreSaltos * i) / TiempoSalto);
+            RectTransform destino = personajes.Rects[colorSaluda[i]];
+            if (p >= 1f)
+            {
+                llego[i] = true;
+                saludan[i].gameObject.SetActive(false);
+                personajes.Aterrizar(colorSaluda[i]);
+                continue;
+            }
+            if (p <= 0f || destino == null || i >= inicioSalto.Count)
+                continue;
+
+            float e = p * p * (3f - 2f * p);
+            Vector3 llegada = destino.TransformPoint(destino.rect.center);
+            float alto = 300f * saludan[i].lossyScale.y / Mathf.Max(saludan[i].localScale.y, 0.0001f);
+            saludan[i].position = Vector3.Lerp(inicioSalto[i], llegada, e) + Vector3.up * Mathf.Sin(p * Mathf.PI) * alto;
+
+            // Tamaño: del grande de abajo al de su sitio
+            float hDestino = destino.rect.height * destino.lossyScale.y;
+            float hSaluda = saludan[i].rect.height * saludan[i].lossyScale.y / Mathf.Max(saludan[i].localScale.y, 0.0001f);
+            float k = Mathf.Lerp(1f, hSaluda > 0f ? hDestino / hSaluda : 1f, e);
+            saludan[i].localScale = Vector3.one * k;
+            saludan[i].localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(p * Mathf.PI * 2f) * 12f * (1f - p));
+        }
     }
 
     // Todo en su sitio y los botones funcionando (tambien al saltar la animacion)
@@ -330,6 +388,10 @@ public class IntroMenu : MonoBehaviour
             if (grupoNuevo[i])
                 DestroyImmediateOrNot(grupos[i]);
         }
+
+        if (personajes != null)
+            for (int i = 0; i < 4; i++)
+                personajes.Mostrar(i, true);
 
         if (oscuro != null) DestroyImmediateOrNot(oscuro.gameObject);
         if (pulsa != null) DestroyImmediateOrNot(pulsa.gameObject);

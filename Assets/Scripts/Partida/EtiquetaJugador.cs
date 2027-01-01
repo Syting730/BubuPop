@@ -73,6 +73,11 @@ public class EtiquetaJugador : MonoBehaviour
         t.sortingOrder = ordenDibujo + 2;
         obj.transform.localPosition = new Vector3(0f, altoFlecha * 0.7f + altoNombre * 0.55f, 0f);
 
+        // Icono del personaje a la izquierda del nombre (fuego, rayo, gota, brote): asi se sabe
+        // quien es tambien sin distinguir colores (daltonismo, tarjeta #064). Son los mismos
+        // iconos que las bases y las tarjetas de puntos.
+        PonerIcono(color, t, obj.transform);
+
         // Si lo lleva la IA, encima del nombre pone "IA" en pequeño
         if (esIA)
         {
@@ -98,6 +103,35 @@ public class EtiquetaJugador : MonoBehaviour
         }
 
         Colocar();
+    }
+
+    private void PonerIcono(GameSettings.PlayerColor color, TextMeshPro nombre, Transform objNombre)
+    {
+        Sprite icono = Resources.Load<Sprite>("IconosPersonajes/Icono_" + color);
+        if (icono == null)
+            return;
+
+        nombre.ForceMeshUpdate();
+        float anchoTexto = nombre.textBounds.size.x;
+        if (anchoTexto <= 0f || float.IsNaN(anchoTexto))
+            anchoTexto = altoNombre * 2.2f;
+
+        float lado = altoNombre * 1.25f;     // el icono, un poco mas alto que las letras
+        float hueco = altoNombre * 0.08f;
+        float total = lado + hueco + anchoTexto;
+        float y = objNombre.localPosition.y;
+
+        // Icono + nombre quedan centrados juntos encima de la flecha
+        objNombre.localPosition = new Vector3(-total * 0.5f + lado + hueco + anchoTexto * 0.5f, y, 0f);
+
+        GameObject o = new GameObject("Icono");
+        o.transform.SetParent(raiz, false);
+        SpriteRenderer sr = o.AddComponent<SpriteRenderer>();
+        sr.sprite = icono;
+        sr.sortingOrder = ordenDibujo + 2;
+        float escala = lado / icono.bounds.size.y;
+        o.transform.localScale = new Vector3(escala, escala, 1f);
+        o.transform.localPosition = new Vector3(-total * 0.5f + lado * 0.5f, y, 0f);
     }
 
     private void CrearTriangulo(string nombre, Transform padre, Sprite dibujo, Color color, float alto, int orden)
