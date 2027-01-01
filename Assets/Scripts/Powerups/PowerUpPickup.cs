@@ -4,10 +4,11 @@ public class PowerUpPickup : MonoBehaviour
 {
     public enum TipoPowerUp
     {
-        Escudo,
-        Guante,
-        BombaExtra,
-        Patin
+        // Los numeros se quedan fijos para que los prefabs sigan con su tipo
+        // (el 1 era el guante, que se ha quitado del juego)
+        Escudo = 0,
+        BombaExtra = 2,
+        Patin = 3
     }
 
     [SerializeField] private TipoPowerUp tipo = TipoPowerUp.Escudo;
@@ -15,6 +16,13 @@ public class PowerUpPickup : MonoBehaviour
     private bool recogido;
     internal TipoPowerUp Tipo => tipo;
     internal bool Disponible => !recogido;
+
+    private void Start()
+    {
+        // La Burbuja +1 lleva un "+1" rosa para que no se confunda con el escudo (#051)
+        if (tipo == TipoPowerUp.BombaExtra)
+            EfectosPowerUp.PonerInsignia(GetComponent<SpriteRenderer>());
+    }
 
     private void OnTriggerEnter2D(Collider2D other)
     {
@@ -43,16 +51,6 @@ public class PowerUpPickup : MonoBehaviour
 
             recogidaCorrecta = escudo.ActivarEscudo();
         }
-        else if (tipo == TipoPowerUp.Guante)
-        {
-            PlayerGlovePowerUp guante =
-                other.GetComponentInParent<PlayerGlovePowerUp>();
-
-            if (guante == null)
-                return;
-
-            recogidaCorrecta = guante.RecogerGuante();
-        }
         else if (tipo == TipoPowerUp.BombaExtra)
         {
             PlayerExtraBombPowerUp bombaExtra =
@@ -72,6 +70,12 @@ public class PowerUpPickup : MonoBehaviour
         if (recogidaCorrecta)
         {
             recogido = true;
+
+            // Efectos de la tarjeta #051: "pop" con estrellitas y "+1" de la burbuja extra
+            EfectosPowerUp.Pop(GetComponent<SpriteRenderer>());
+            if (tipo == TipoPowerUp.BombaExtra)
+                EfectosPowerUp.MasUno(other.GetComponentInParent<PlayerExtraBombPowerUp>());
+
             Destroy(gameObject);
         }
     }

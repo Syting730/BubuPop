@@ -168,6 +168,9 @@ MonoBehaviour:
   spriteFuego: {fileID: 21300000, guid: be1f0cc2f6049ba4e8829aed3c65b87f, type: 3}
   spriteErupcion: {fileID: 21300000, guid: 5fb372bcce2595844aafe02ae930ba31, type: 3}
   spriteFase: {fileID: 21300000, guid: 9a7b144e6c2707d46bb6f1b426aaa8a5, type: 3}
+  temblorFuego: 0.06
+  temblorErupcion: 0.12
+  temblorFase: 0.05
   duracion: 1
   duracionFase: 1.2
   grid: {fileID: 0}
@@ -5676,6 +5679,7 @@ GameObject:
   - component: {fileID: 767066204}
   - component: {fileID: 767066205}
   - component: {fileID: 767066206}
+  - component: {fileID: 767066207}
   m_Layer: 0
   m_Name: Boss
   m_TagString: Untagged
@@ -5776,7 +5780,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 3
+  m_SortingOrder: 2
   m_MaskInteraction: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
   m_Color: {r: 0.69803923, g: 0.13333334, b: 0.13333334, a: 1}
@@ -5834,7 +5838,7 @@ MonoBehaviour:
   vidaMaxima: 60
   danoPorImpacto: 3
   vidaFase2: 30
-  vidaFase3: 20
+  vidaFase3: 21
   duracionFuego:
   - 1
   - 2
@@ -5920,6 +5924,20 @@ MonoBehaviour:
   puntos: {fileID: 0}
   prefabBola: {fileID: 5030317750408679009, guid: 10577f8dbd3c5824ea83a423d41523e9, type: 3}
   radioVolcan: 0
+--- !u!114 &767066207
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 767066197}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ccdb0fd32fc74cf79af463f5b5ed3ea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AspectoBoss
+  boss: {fileID: 0}
+  iconoBarra: {fileID: 0}
 --- !u!1 &894458637
 GameObject:
   m_ObjectHideFlags: 0
@@ -6791,8 +6809,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.098, y: 0.217}
   m_AnchorMax: {x: 0.977, y: 0.783}
-  m_AnchoredPosition: {x: 0, y: 5}
-  m_SizeDelta: {x: 0, y: 10}
+  m_AnchoredPosition: {x: 0, y: 2.5}
+  m_SizeDelta: {x: 0, y: 5}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1025416645
 MonoBehaviour:
@@ -9581,7 +9599,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -2312513700463646816, guid: 68b4684e66bfd1348a8b5f61661f9d7d, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 68b4684e66bfd1348a8b5f61661f9d7d, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -10230,8 +10248,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.098, y: 0.217}
   m_AnchorMax: {x: 0.977, y: 0.783}
-  m_AnchoredPosition: {x: -37.5, y: 0}
-  m_SizeDelta: {x: -679, y: -18}
+  m_AnchoredPosition: {x: 301, y: 0}
+  m_SizeDelta: {x: -2, y: -18}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1859343373
 MonoBehaviour:
@@ -10654,7 +10672,7 @@ MonoBehaviour:
   m_text: 5:00
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 548961e08dd3ee24ead9d539eee3e05a, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 95713c07214a4368a9fc0d3650a12d4a, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 11bdc79d05fc4234386ce1524018a50b, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -10838,9 +10856,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PowerUpsHUD
   jugador: {fileID: 1644458630}
   desplazamiento: {x: 0, y: -110}
-  spriteGuante: {fileID: 6552887336232023551, guid: a7fc46e65ff1ac34190c621a61791ca3, type: 3}
   spriteEscudo: {fileID: -3803196367135801590, guid: f2a7231ddd5744749824d9105df9a404, type: 3}
-  spriteBurbujaExtra: {fileID: -9967498257215435, guid: eec7c4d18381f5e49b09b857b603016d, type: 3}
+  spriteBurbujaExtra: {fileID: 1717298279705212019, guid: ca59a4b3374cc77429b1f3ceb544bf39, type: 3}
   spritePatin: {fileID: 21300000, guid: b79fc90b8f244df7a46a5c2985e0d96e, type: 3}
 --- !u!114 &2000067402
 MonoBehaviour:
@@ -10856,9 +10873,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PowerUpsHUD
   jugador: {fileID: 1208737448}
   desplazamiento: {x: 0, y: 110}
-  spriteGuante: {fileID: 6552887336232023551, guid: a7fc46e65ff1ac34190c621a61791ca3, type: 3}
   spriteEscudo: {fileID: -3803196367135801590, guid: f2a7231ddd5744749824d9105df9a404, type: 3}
-  spriteBurbujaExtra: {fileID: -9967498257215435, guid: eec7c4d18381f5e49b09b857b603016d, type: 3}
+  spriteBurbujaExtra: {fileID: 1717298279705212019, guid: ca59a4b3374cc77429b1f3ceb544bf39, type: 3}
   spritePatin: {fileID: 21300000, guid: b79fc90b8f244df7a46a5c2985e0d96e, type: 3}
 --- !u!114 &2000067403
 MonoBehaviour:
@@ -10874,9 +10890,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PowerUpsHUD
   jugador: {fileID: 1486336160}
   desplazamiento: {x: 0, y: -110}
-  spriteGuante: {fileID: 6552887336232023551, guid: a7fc46e65ff1ac34190c621a61791ca3, type: 3}
   spriteEscudo: {fileID: -3803196367135801590, guid: f2a7231ddd5744749824d9105df9a404, type: 3}
-  spriteBurbujaExtra: {fileID: -9967498257215435, guid: eec7c4d18381f5e49b09b857b603016d, type: 3}
+  spriteBurbujaExtra: {fileID: 1717298279705212019, guid: ca59a4b3374cc77429b1f3ceb544bf39, type: 3}
   spritePatin: {fileID: 21300000, guid: b79fc90b8f244df7a46a5c2985e0d96e, type: 3}
 --- !u!114 &2000067404
 MonoBehaviour:
@@ -10892,9 +10907,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PowerUpsHUD
   jugador: {fileID: 2101079495}
   desplazamiento: {x: 0, y: 110}
-  spriteGuante: {fileID: 6552887336232023551, guid: a7fc46e65ff1ac34190c621a61791ca3, type: 3}
   spriteEscudo: {fileID: -3803196367135801590, guid: f2a7231ddd5744749824d9105df9a404, type: 3}
-  spriteBurbujaExtra: {fileID: -9967498257215435, guid: eec7c4d18381f5e49b09b857b603016d, type: 3}
+  spriteBurbujaExtra: {fileID: 1717298279705212019, guid: ca59a4b3374cc77429b1f3ceb544bf39, type: 3}
   spritePatin: {fileID: 21300000, guid: b79fc90b8f244df7a46a5c2985e0d96e, type: 3}
 --- !u!114 &2000067405
 MonoBehaviour:

@@ -6,16 +6,13 @@ public class PowerUpsHUD : MonoBehaviour
 {
     [SerializeField] private GameObject jugador;
     [SerializeField] private Vector2 desplazamiento;
-    [SerializeField] private Sprite spriteGuante;
     [SerializeField] private Sprite spriteEscudo;
     [SerializeField] private Sprite spriteBurbujaExtra;
     [SerializeField] private Sprite spritePatin;
 
-    private PlayerGlovePowerUp guante;
     private PlayerShieldPowerUps escudo;
     private BombPlacer colocador;
     private PlayerSkatePowerUp patin;
-    private GameObject iconoGuante;
     private GameObject iconoEscudo;
     private GameObject iconoBurbujaExtra;
     private GameObject iconoPatin;
@@ -28,13 +25,11 @@ public class PowerUpsHUD : MonoBehaviour
             return;
         }
 
-        guante = jugador.GetComponent<PlayerGlovePowerUp>();
         escudo = jugador.GetComponent<PlayerShieldPowerUps>();
         colocador = jugador.GetComponent<BombPlacer>();
         patin = jugador.GetComponent<PlayerSkatePowerUp>();
 
         RectTransform fila = CrearRect("Power-ups", transform, desplazamiento, new Vector2(232, 48));
-        iconoGuante = CrearIcono("Guante", spriteGuante, fila, -87);
         iconoEscudo = CrearIcono("Escudo", spriteEscudo, fila, -29);
         iconoBurbujaExtra = CrearIcono("Burbuja +1", spriteBurbujaExtra, fila, 29);
 
@@ -55,7 +50,6 @@ public class PowerUpsHUD : MonoBehaviour
     private void LateUpdate()
     {
         bool jugadorActivo = jugador != null && jugador.activeInHierarchy;
-        iconoGuante.SetActive(jugadorActivo && guante != null && guante.GuantesDisponibles > 0);
         iconoEscudo.SetActive(jugadorActivo && escudo != null && escudo.EscudoActivo);
         iconoBurbujaExtra.SetActive(jugadorActivo && colocador != null && colocador.BombaExtraPendiente);
         iconoPatin.SetActive(jugadorActivo && patin != null && patin.PatinActivo);

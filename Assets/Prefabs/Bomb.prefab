@@ -112,7 +112,6 @@ MonoBehaviour:
   destructibleTilemap: {fileID: 0}
   fixedWallsTilemap: {fileID: 0}
   warningPrefab: {fileID: 622533300543541016, guid: a22169eee354554479127722feacddfa, type: 3}
-  mostrarImpactoGuante: 1
 --- !u!114 &8696552557122361168
 MonoBehaviour:
   m_ObjectHideFlags: 0

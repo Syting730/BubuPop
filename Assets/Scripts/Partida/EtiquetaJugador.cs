@@ -7,8 +7,8 @@ using UnityEngine;
 // La crea PartidaManager al poner el color de cada jugador.
 public class EtiquetaJugador : MonoBehaviour
 {
-    [SerializeField] private float altoFlecha = 0.42f;   // en unidades del mundo (1 = una casilla)
-    [SerializeField] private float altoNombre = 0.8f;
+    [SerializeField] private float altoFlecha = 0.3f;    // en unidades del mundo (1 = una casilla)
+    [SerializeField] private float altoNombre = 0.38f;
     [SerializeField] private float margen = 0.06f;       // hueco entre la cabeza y la flecha
     [SerializeField] private int ordenDibujo = 50;        // por encima de todo lo del tablero
 
@@ -18,7 +18,7 @@ public class EtiquetaJugador : MonoBehaviour
     private float baseY;
 
     public static void Poner(GameObject jugador, GameSettings.PlayerColor color,
-                             Sprite dibujoFlecha, TMP_FontAsset fuente)
+                             Sprite dibujoFlecha, TMP_FontAsset fuente, bool esIA = false)
     {
         if (jugador == null)
             return;
@@ -27,10 +27,10 @@ public class EtiquetaJugador : MonoBehaviour
         if (e == null)
             e = jugador.AddComponent<EtiquetaJugador>();
 
-        e.Crear(color, dibujoFlecha, fuente);
+        e.Crear(color, dibujoFlecha, fuente, esIA);
     }
 
-    private void Crear(GameSettings.PlayerColor color, Sprite dibujoFlecha, TMP_FontAsset fuente)
+    private void Crear(GameSettings.PlayerColor color, Sprite dibujoFlecha, TMP_FontAsset fuente, bool esIA)
     {
         if (raiz != null)
             Destroy(raiz.gameObject);
@@ -73,7 +73,65 @@ public class EtiquetaJugador : MonoBehaviour
         t.sortingOrder = ordenDibujo + 2;
         obj.transform.localPosition = new Vector3(0f, altoFlecha * 0.7f + altoNombre * 0.55f, 0f);
 
+        // Icono del personaje a la izquierda del nombre (fuego, rayo, gota, brote): asi se sabe
+        // quien es tambien sin distinguir colores (daltonismo, tarjeta #064). Son los mismos
+        // iconos que las bases y las tarjetas de puntos.
+        PonerIcono(color, t, obj.transform);
+
+        // Si lo lleva la IA, encima del nombre pone "IA" en pequeño
+        if (esIA)
+        {
+            GameObject oIA = new GameObject("IA");
+            oIA.transform.SetParent(raiz, false);
+            TextMeshPro ia = oIA.AddComponent<TextMeshPro>();
+            if (fuente != null)
+                ia.font = fuente;
+            ia.text = "IA";
+            ia.alignment = TextAlignmentOptions.Center;
+            ia.color = new Color(0.55f, 0.45f, 0.9f);
+            if (Application.isPlaying)
+            {
+                ia.outlineColor = tableroClaro ? new Color(0.05f, 0.05f, 0.08f, 1f) : Color.white;
+                ia.outlineWidth = 0.4f;
+            }
+            ia.enableAutoSizing = true;
+            ia.fontSizeMin = 0.3f;
+            ia.fontSizeMax = 12f;
+            ia.rectTransform.sizeDelta = new Vector2(altoNombre * 2f, altoNombre * 0.55f);
+            ia.sortingOrder = ordenDibujo + 2;
+            oIA.transform.localPosition = new Vector3(0f, altoFlecha * 0.7f + altoNombre * 1.25f, 0f);
+        }
+
         Colocar();
+    }
+
+    private void PonerIcono(GameSettings.PlayerColor color, TextMeshPro nombre, Transform objNombre)
+    {
+        Sprite icono = Resources.Load<Sprite>("IconosPersonajes/Icono_" + color);
+        if (icono == null)
+            return;
+
+        nombre.ForceMeshUpdate();
+        float anchoTexto = nombre.textBounds.size.x;
+        if (anchoTexto <= 0f || float.IsNaN(anchoTexto))
+            anchoTexto = altoNombre * 2.2f;
+
+        float lado = altoNombre * 1.25f;     // el icono, un poco mas alto que las letras
+        float hueco = altoNombre * 0.08f;
+        float total = lado + hueco + anchoTexto;
+        float y = objNombre.localPosition.y;
+
+        // Icono + nombre quedan centrados juntos encima de la flecha
+        objNombre.localPosition = new Vector3(-total * 0.5f + lado + hueco + anchoTexto * 0.5f, y, 0f);
+
+        GameObject o = new GameObject("Icono");
+        o.transform.SetParent(raiz, false);
+        SpriteRenderer sr = o.AddComponent<SpriteRenderer>();
+        sr.sprite = icono;
+        sr.sortingOrder = ordenDibujo + 2;
+        float escala = lado / icono.bounds.size.y;
+        o.transform.localScale = new Vector3(escala, escala, 1f);
+        o.transform.localPosition = new Vector3(-total * 0.5f + lado * 0.5f, y, 0f);
     }
 
     private void CrearTriangulo(string nombre, Transform padre, Sprite dibujo, Color color, float alto, int orden)
@@ -110,8 +168,13 @@ public class EtiquetaJugador : MonoBehaviour
         // Que no gire ni se voltee con el personaje
         raiz.rotation = Quaternion.identity;
 
-        // La flecha sube y baja un poquito
+        // La flecha sube y baja un poquito (tiempo real: tambien durante la cuenta atras)
+        float t = Time.unscaledTime;
         if (flecha != null)
-            flecha.localPosition = new Vector3(0f, Mathf.Sin(Time.time * 4f) * 0.03f, 0f);
+            flecha.localPosition = new Vector3(0f, Mathf.Sin(t * 4f) * 0.03f, 0f);
+
+        // Durante el 3, 2, 1 la etiqueta late para que cada uno se encuentre
+        float s = CuentaAtras.EnMarcha ? 1f + Mathf.Abs(Mathf.Sin(t * 6f)) * 0.25f : 1f;
+        raiz.localScale = new Vector3(s, s, 1f);
     }
 }

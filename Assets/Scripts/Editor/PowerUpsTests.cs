@@ -27,17 +27,6 @@ public class PowerUpsTests
             yield return new ExitPlayMode();
     }
 
-    [Test]
-    public void Guante_SePuedeRecogerPeroNoAcumular()
-    {
-        PlayerGlovePowerUp guante = CrearObjeto("Jugador").AddComponent<PlayerGlovePowerUp>();
-
-        Assert.That(guante.GuantesDisponibles, Is.Zero);
-        Assert.That(guante.RecogerGuante(), Is.True);
-        Assert.That(guante.RecogerGuante(), Is.False);
-        Assert.That(guante.GuantesDisponibles, Is.EqualTo(1));
-    }
-
     [UnityTest]
     public IEnumerator BombaExtra_AumentaLaCapacidadUnaVez()
     {
@@ -53,36 +42,6 @@ public class PowerUpsTests
         Assert.That(colocador.CapacidadBombas, Is.EqualTo(2));
         Assert.That(mejora.RecogerBombaExtra(), Is.False);
         Assert.That(colocador.CapacidadBombas, Is.EqualTo(2));
-    }
-
-    [Test]
-    public void EmpujarBomba_MueveLaBombaDelOtroJugadorDosCasillas()
-    {
-        Grid tablero = CrearObjeto("Tablero").AddComponent<Grid>();
-        tablero.transform.position = new Vector3(1000f, 1000f, 0f);
-        GameObject muros = CrearObjeto("Muros");
-        muros.transform.SetParent(tablero.transform, false);
-        GameObject obstaculos = CrearObjeto("Obstáculos");
-        obstaculos.transform.SetParent(tablero.transform, false);
-
-        BombPlacer colocador = CrearObjeto("Jugador con guante").AddComponent<BombPlacer>();
-        colocador.transform.position = tablero.GetCellCenterWorld(Vector3Int.zero);
-        AsignarReferencia(colocador, "grid", tablero);
-
-        GameObject rival = CrearObjeto("Otro jugador");
-        Boom bomba = CrearObjeto("Bomba del otro jugador").AddComponent<Boom>();
-        bomba.transform.position = tablero.GetCellCenterWorld(Vector3Int.right);
-        bomba.SetDueno(rival);
-        AsignarReferencia(bomba, "grid", tablero);
-        AsignarReferencia(bomba, "fixedWallsTilemap", muros.AddComponent<Tilemap>());
-        AsignarReferencia(bomba, "destructibleTilemap", obstaculos.AddComponent<Tilemap>());
-
-        // La bomba de prueba carece de prefab visual para el aviso de explosión.
-        LogAssert.Expect(LogType.Warning, "Boom: no se ha asignado ExplosionWarning.");
-
-        Assert.That(colocador.EmpujarBomba(2), Is.True);
-        Assert.That(tablero.WorldToCell(bomba.transform.position),
-            Is.EqualTo(new Vector3Int(3, 0, 0)));
     }
 
     [UnityTest]

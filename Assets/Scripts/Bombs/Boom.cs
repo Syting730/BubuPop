@@ -5,8 +5,6 @@ using UnityEngine.Tilemaps;
 
 public class Boom : MonoBehaviour
 {
-    private const float DuracionImpactoGuante = 0.16f;
-    private static Sprite spriteImpactoGuante;
 
     [Header("Configuracion de la bomba")]
     [SerializeField] private float explosionDelay = 2f;
@@ -26,7 +24,6 @@ public class Boom : MonoBehaviour
 
     private bool exploded = false;
 
-    [SerializeField] private bool mostrarImpactoGuante = true;
 
     private GameObject dueno;
 
@@ -155,106 +152,6 @@ public class Boom : MonoBehaviour
             new Vector3(cellSize.x, cellSize.y, 1f);
 
         warningObjects.Add(warning);
-    }
-
-    public bool Empujar(Vector2 direccion, int distancia)
-    {
-        Vector3Int direccionCelda = new Vector3Int(
-            Mathf.RoundToInt(direccion.x),
-            Mathf.RoundToInt(direccion.y),
-            0
-        );
-
-        if (!IntentarCalcularEmpuje(direccionCelda, distancia, out Vector3Int celdaDestino))
-            return false;
-
-        Vector3 posicionImpacto = transform.position;
-        RemoveWarnings();
-        transform.position = grid.GetCellCenterWorld(celdaDestino);
-        ShowWarning();
-        MostrarImpactoGuante(posicionImpacto);
-        return true;
-    }
-
-    private void MostrarImpactoGuante(Vector3 posicion)
-    {
-        if (!Application.isPlaying || !mostrarImpactoGuante)
-            return;
-
-        if (spriteImpactoGuante == null)
-            spriteImpactoGuante = Resources.Load<Sprite>("ImpactoGuante");
-
-        if (spriteImpactoGuante == null)
-            return;
-
-        GameObject impacto = new GameObject("Impacto del guante");
-        impacto.transform.position = posicion;
-        SpriteRenderer visual = impacto.AddComponent<SpriteRenderer>();
-        visual.sprite = spriteImpactoGuante;
-
-        if (TryGetComponent(out SpriteRenderer visualBomba))
-        {
-            visual.sortingLayerID = visualBomba.sortingLayerID;
-            visual.sortingOrder = visualBomba.sortingOrder + 2;
-        }
-
-        Vector3 tamanoSprite = spriteImpactoGuante.bounds.size;
-        float escala = Mathf.Min(grid.cellSize.x / tamanoSprite.x, grid.cellSize.y / tamanoSprite.y);
-        impacto.transform.localScale = Vector3.one * (escala * 1.15f);
-        Destroy(impacto, DuracionImpactoGuante);
-    }
-
-    internal bool IntentarCalcularEmpuje(
-        Vector3Int direccionCelda, int distancia, out Vector3Int celdaDestino)
-    {
-        celdaDestino = default;
-        if (exploded || grid == null || destructibleTilemap == null ||
-            fixedWallsTilemap == null || distancia <= 0 || direccionCelda == Vector3Int.zero)
-            return false;
-
-        Vector3Int celdaInicial = grid.WorldToCell(transform.position);
-        celdaDestino = celdaInicial;
-        BossEnTablero boss = BuscarBoss();
-        HashSet<Vector3Int> celdasConBomba = new HashSet<Vector3Int>();
-        foreach (Boom bomba in FindObjectsByType<Boom>())
-        {
-            if (bomba != this && !bomba.exploded)
-                celdasConBomba.Add(grid.WorldToCell(bomba.transform.position));
-        }
-
-        for (int i = 0; i < distancia; i++)
-        {
-            Vector3Int siguiente =
-                celdaDestino + direccionCelda;
-
-            if (fixedWallsTilemap.HasTile(siguiente) ||
-                destructibleTilemap.HasTile(siguiente) ||
-                celdasConBomba.Contains(siguiente) ||
-                (boss != null && boss.Ocupa(siguiente)))
-            {
-                break;
-            }
-
-            Vector3 centroSiguiente =
-                grid.GetCellCenterWorld(siguiente);
-
-            bool ocupado = false;
-            foreach (Collider2D col in Physics2D.OverlapPointAll(centroSiguiente))
-            {
-                if (col.GetComponentInParent<PlayerMovement>() != null)
-                {
-                    ocupado = true;
-                    break;
-                }
-            }
-
-            if (ocupado)
-                break;
-
-            celdaDestino = siguiente;
-        }
-
-        return celdaDestino != celdaInicial;
     }
 
     public void Explode()

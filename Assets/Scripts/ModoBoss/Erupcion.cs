@@ -225,6 +225,7 @@ public class Erupcion : MonoBehaviour
             if (escudo != null && escudo.EscudoActivo)
                 continue;
 
+            jugador.MarcarQuemado();
             jugador.TakeDamage();
             alcanzados.Add(jugador);
             RestarPuntos(jugador);

@@ -54,6 +54,18 @@ public class PartidaManager : MonoBehaviour
 
         if (botonPausa != null)
             botonPausa.SetActive(true);
+
+        // Pausa y pantalla final: moverse con flechas / WASD / mando y pulsar con Enter / Espacio / A
+        NavegacionMenu nav = gameObject.AddComponent<NavegacionMenu>();
+        nav.panelActual = () =>
+            panelFin != null && panelFin.activeInHierarchy ? panelFin :
+            panelPausa != null && panelPausa.activeInHierarchy ? panelPausa : null;
+
+        // Avisos en pantalla (quien lleva el diamante) y el "+1" en la tabla de puntos
+        gameObject.AddComponent<AvisosPartida>().fuente = fuenteNombres;
+
+        // 3, 2, 1, GO! antes de empezar
+        CuentaAtras.Empezar(fuenteNombres);
     }
 
     private void PonerColor(int i)
@@ -70,7 +82,7 @@ public class PartidaManager : MonoBehaviour
         aspecto.Poner(color);
 
         // Flecha + nombre encima de la cabeza (tarjetas #054 y #064)
-        EtiquetaJugador.Poner(jugadores[i], color, flechaJugador, fuenteNombres);
+        EtiquetaJugador.Poner(jugadores[i], color, flechaJugador, fuenteNombres, EsIA(i));
     }
 
     private bool EsIA(int i)
@@ -89,8 +101,17 @@ public class PartidaManager : MonoBehaviour
 
     private void Update()
     {
-        if (partidaTerminada)
+        // Mientras se cambia de escena (carga o burbuja) no se pausa ni se vuelve a pulsar nada
+        if (Transiciones.Tapando)
             return;
+
+        if (partidaTerminada)
+        {
+            // En la pantalla final, Esc / Start vuelve al menu principal
+            if (PausaPulsada())
+                MenuPrincipal();
+            return;
+        }
 
         if (PausaPulsada())
         {
@@ -129,7 +150,7 @@ public class PartidaManager : MonoBehaviour
 
     public void Pausar()
     {
-        if (partidaTerminada || enPausa)
+        if (partidaTerminada || enPausa || CuentaAtras.EnMarcha)
             return;
 
         enPausa = true;
@@ -375,16 +396,20 @@ public class PartidaManager : MonoBehaviour
 
     public void VolverAJugar()
     {
-        Time.timeScale = 1f;
+        // La partida se queda congelada detras de la pantalla de carga;
+        // Transiciones vuelve a poner el tiempo normal al cambiar de escena
+        Time.timeScale = 0f;
 
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        // Otra vez: su pantalla de carga y se vuelve a entrar (#063)
+        Transiciones.CargarTablero(SceneManager.GetActiveScene().name);
     }
 
     public void MenuPrincipal()
     {
-        Time.timeScale = 1f;
+        Time.timeScale = 0f;   // congelada mientras se cierra la burbuja (luego vuelve a 1)
         GameSettings.SettingsChosen = false;
-        SceneManager.LoadScene("Menu inicio");
+        // Al menu: la pantalla se cierra en una burbuja (#063)
+        Transiciones.IrAlMenu("Menu inicio");
     }
 
     public int IndiceDe(GameObject jugador)

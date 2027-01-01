@@ -126,39 +126,4 @@ public class BombPlacer : MonoBehaviour
         return true;
     }
 
-    public bool EmpujarBomba(int distancia)
-    {
-        if (grid == null)
-            return false;
-
-        Vector3Int celdaJugador = grid.WorldToCell(transform.position);
-        Boom bombaMasCercana = null;
-        Vector3Int diferenciaElegida = Vector3Int.zero;
-        int distanciaMinima = int.MaxValue;
-
-        foreach (Boom bomba in FindObjectsByType<Boom>())
-        {
-            Vector3Int diferencia =
-                grid.WorldToCell(bomba.transform.position) - celdaJugador;
-            int distanciaEnCeldas = Mathf.Abs(diferencia.x) + Mathf.Abs(diferencia.y);
-
-            if (distanciaEnCeldas == 0 || distanciaEnCeldas >= distanciaMinima)
-                continue;
-
-            bombaMasCercana = bomba;
-            diferenciaElegida = diferencia;
-            distanciaMinima = distanciaEnCeldas;
-        }
-
-        if (bombaMasCercana == null)
-            return false;
-
-        Vector2 direccion;
-        if (Mathf.Abs(diferenciaElegida.x) > Mathf.Abs(diferenciaElegida.y))
-            direccion = new Vector2(Mathf.Sign(diferenciaElegida.x), 0f);
-        else
-            direccion = new Vector2(0f, Mathf.Sign(diferenciaElegida.y));
-
-        return bombaMasCercana.Empujar(direccion, distancia);
-    }
 }
