@@ -21,3 +21,6 @@ MonoBehaviour:
   burbuja: {fileID: 21300000, guid: 2d14c0cd363d2654cb7f8fd709d7888e, type: 3}
   fuenteTitulo: {fileID: 11400000, guid: 548961e08dd3ee24ead9d539eee3e05a, type: 2}
   fuenteTexto: {fileID: 11400000, guid: 951f2b181a47c50498a0b9d173d06bba, type: 2}
+  botonSalir: {fileID: 21300000, guid: 58c59749b41b4a8db13baca9b2e461af, type: 3}
+  botonSi: {fileID: 21300000, guid: 259b4ac434344473a14b0131a4f61a31, type: 3}
+  botonNo: {fileID: 21300000, guid: 896c75c8c7944a17bf89bcc4fcc0afd0, type: 3}

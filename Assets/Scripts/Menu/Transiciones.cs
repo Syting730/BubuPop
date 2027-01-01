@@ -52,6 +52,15 @@ public class Transiciones : MonoBehaviour
         Crear().StartCoroutine(actual.RutinaMenu(escena));
     }
 
+    // Salir del juego (#076): los 4 salen en fila y se van andando, uno detras de otro,
+    // y luego se cierra el juego (en el editor solo para el Play)
+    public static void SalirDelJuego(PersonajesMenu delMenu = null)
+    {
+        if (actual != null)
+            return;
+        Crear().StartCoroutine(actual.RutinaSalir(delMenu));
+    }
+
     private static Transiciones Crear()
     {
         GameObject obj = new GameObject("Transiciones", typeof(RectTransform));
@@ -367,6 +376,241 @@ public class Transiciones : MonoBehaviour
         imagenAro = config != null && config.burbuja != null ? borde : null;   // sin dibujo de burbuja no hay que tocarla
         PonerHueco(hueco.rectTransform, tapas, aro, Diagonal() * 1.15f);
         return hueco.rectTransform;
+    }
+
+    // ---------- Salir del juego: los 4 se van andando ----------
+
+    private const float PasoAnimacion = 0.12f;   // cada cuanto cambia el dibujo al andar
+    private const float VelocidadAndar = 900f;    // unidades de pantalla por segundo
+
+    private IEnumerator RutinaSalir(PersonajesMenu delMenu)
+    {
+        grupo.alpha = 1f;
+        Image velo = Imagen("Velo", raiz, Vector2.zero, Vector2.zero, null);
+        Estirar(velo.rectTransform);
+        velo.color = new Color(Oscuro.r, Oscuro.g, Oscuro.b, 0f);
+
+        // 1. El menu se oscurece un poco (se sigue viendo, pero los personajes destacan)
+        yield return Oscurecer(velo, 0f, 0.45f, 0.35f);
+
+        // 2. Salen los 4 en fila, uno detras de otro
+        GameSettings.PlayerColor[] colores =
+            { GameSettings.PlayerColor.Rojo, GameSettings.PlayerColor.Amarillo, GameSettings.PlayerColor.Azul, GameSettings.PlayerColor.Verde };
+        float[] xs = { -390f, -130f, 130f, 390f };
+        float[] ys = { -40f, -40f, -40f, -40f };
+        float[] pies = { 90f, 90f, 90f, 90f };
+        Image[] pj = new Image[colores.Length];
+
+        if (delMenu != null)
+        {
+            // Los 4 del menu, desde su sitio: se ponen encima del velo (sin moverse de donde estan)
+            delMenu.Parar();
+            for (int i = 0; i < colores.Length; i++)
+            {
+                RectTransform r = delMenu.Rects[i];
+                if (r == null)
+                    continue;
+                Vector3 centro = r.TransformPoint(r.rect.center);
+                Vector2 tam = r.rect.size * (r.lossyScale.y / Mathf.Max(raiz.lossyScale.y, 0.0001f));
+                r.SetParent(raiz, false);
+                r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
+                r.pivot = new Vector2(0.5f, 0.5f);
+                r.sizeDelta = tam;
+                r.localScale = Vector3.one;
+                r.position = centro;
+                xs[i] = r.anchoredPosition.x;
+                ys[i] = r.anchoredPosition.y;
+                pies[i] = tam.y * 0.42f;
+                pj[i] = r.GetComponent<Image>();
+                if (pj[i] != null)
+                    pj[i].sprite = AspectoPersonaje.Cargar(colores[i], "frente", 1);   // vuelven a su cara normal
+            }
+
+            // 2. Al reves que la entrada: saltan de su sitio al centro y se hacen grandes
+            const float TamFila = 230f;
+            const float TiempoSalto = 0.8f;
+            float[] filaX = { -390f, -130f, 130f, 390f };
+            float filaY = -40f;
+            Vector2[] desde = new Vector2[pj.Length];
+            Vector2[] tamDesde = new Vector2[pj.Length];
+            for (int i = 0; i < pj.Length; i++)
+                if (pj[i] != null)
+                {
+                    desde[i] = pj[i].rectTransform.anchoredPosition;
+                    tamDesde[i] = pj[i].rectTransform.sizeDelta;
+                }
+
+            float total = 0.1f * (pj.Length - 1) + TiempoSalto;
+            for (float t = 0f; t < total + 0.01f; t += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f))
+            {
+                for (int i = 0; i < pj.Length; i++)
+                {
+                    if (pj[i] == null)
+                        continue;
+                    float p = Mathf.Clamp01((t - 0.1f * i) / TiempoSalto);
+                    float e = p * p * (3f - 2f * p);
+                    RectTransform rt = pj[i].rectTransform;
+                    rt.anchoredPosition = Vector2.Lerp(desde[i], new Vector2(filaX[i], filaY), e) +
+                                          Vector2.up * Mathf.Sin(p * Mathf.PI) * 220f;
+                    rt.sizeDelta = Vector2.Lerp(tamDesde[i], Vector2.one * TamFila, e);
+                }
+                yield return null;
+            }
+            for (int i = 0; i < pj.Length; i++)
+            {
+                xs[i] = filaX[i];
+                ys[i] = filaY;
+                pies[i] = TamFila * 0.42f;
+                if (pj[i] != null)
+                {
+                    pj[i].rectTransform.anchoredPosition = new Vector2(filaX[i], filaY);
+                    pj[i].rectTransform.sizeDelta = Vector2.one * TamFila;
+                }
+            }
+            yield return new WaitForSecondsRealtime(0.2f);
+
+            // 3. Saltito de "adios", los 4 a la vez
+            for (float t = 0f; t < 0.4f; t += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f))
+            {
+                float salto = Mathf.Sin(t / 0.4f * Mathf.PI) * 60f;
+                for (int i = 0; i < pj.Length; i++)
+                    if (pj[i] != null)
+                        pj[i].rectTransform.anchoredPosition = new Vector2(filaX[i], filaY + salto);
+                yield return null;
+            }
+            for (int i = 0; i < pj.Length; i++)
+                if (pj[i] != null)
+                    pj[i].rectTransform.anchoredPosition = new Vector2(filaX[i], filaY);
+            yield return new WaitForSecondsRealtime(0.15f);
+        }
+        else
+        {
+            // Sin los del menu: salen 4 en fila
+            for (int i = 0; i < colores.Length; i++)
+            {
+                pj[i] = Imagen("Personaje", raiz, new Vector2(xs[i], -40f), Vector2.one * 200f,
+                               AspectoPersonaje.Cargar(colores[i], "frente", 1));
+                pj[i].preserveAspect = true;
+                pj[i].enabled = pj[i].sprite != null;
+                pj[i].rectTransform.localScale = Vector3.zero;
+            }
+            for (float t = 0f; t < 0.9f; t += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f))
+            {
+                for (int i = 0; i < pj.Length; i++)
+                {
+                    float p = Mathf.Clamp01((t - i * 0.12f) / 0.35f);
+                    pj[i].rectTransform.localScale = Vector3.one * Bote(p);
+                }
+                yield return null;
+            }
+            yield return new WaitForSecondsRealtime(0.4f);
+        }
+
+        // 3. Cada uno se va andando hacia su lado (los de la izquierda a la izquierda), uno detras de otro
+        int[] orden = { 0, 3, 1, 2 };
+        float[] salida = new float[pj.Length];
+        for (int k = 0; k < orden.Length; k++)
+            salida[orden[k]] = k * 0.35f;
+
+        float reloj = 0f;
+        float siguientePolvo = 0f;
+        while (true)
+        {
+            bool quedan = false;
+            for (int i = 0; i < pj.Length; i++)
+            {
+                if (pj[i] == null)
+                    continue;
+                float t = reloj - salida[i];
+                if (t < 0f)
+                {
+                    quedan = true;
+                    continue;
+                }
+
+                bool izquierda = xs[i] < 0f;
+                RectTransform rt = pj[i].rectTransform;
+                float x = xs[i] + (izquierda ? -1f : 1f) * VelocidadAndar * t;
+                float bote = Mathf.Abs(Mathf.Sin(t * 14f)) * 14f;
+                rt.anchoredPosition = new Vector2(x, ys[i] + bote);
+                int paso = Mathf.FloorToInt(t / PasoAnimacion) % 3 + 1;
+                Sprite s = AspectoPersonaje.Cargar(colores[i], izquierda ? "izquierda" : "derecha", paso);
+                if (s != null)
+                    pj[i].sprite = s;
+
+                if (reloj >= siguientePolvo)
+                    StartCoroutine(Polvo(new Vector2(x - (izquierda ? -1f : 1f) * pies[i] * 0.7f, ys[i] - pies[i])));
+
+                if (Mathf.Abs(x) > 1200f)
+                {
+                    Destroy(pj[i].gameObject);
+                    pj[i] = null;
+                }
+                else
+                {
+                    quedan = true;
+                }
+            }
+            if (reloj >= siguientePolvo)
+                siguientePolvo = reloj + 0.09f;
+
+            if (!quedan)
+                break;
+            reloj += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
+            yield return null;
+        }
+
+        // 4. Todo oscuro y se cierra
+        yield return Oscurecer(velo, 0.45f, 1f, 0.5f);
+        yield return new WaitForSecondsRealtime(0.3f);
+        Cerrar();
+    }
+
+    private IEnumerator Oscurecer(Image velo, float desde, float hasta, float duracion)
+    {
+        for (float t = 0f; t < duracion; t += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f))
+        {
+            velo.color = new Color(Oscuro.r, Oscuro.g, Oscuro.b, Mathf.Lerp(desde, hasta, t / duracion));
+            yield return null;
+        }
+        velo.color = new Color(Oscuro.r, Oscuro.g, Oscuro.b, hasta);
+    }
+
+    // Nubecita de polvo que sale de los pies y se desvanece
+    private IEnumerator Polvo(Vector2 pos)
+    {
+        Image p = Imagen("Polvo", raiz, pos, Vector2.one * 34f, Circulo());
+        p.raycastTarget = false;
+        for (float t = 0f; t < 0.4f; t += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f))
+        {
+            if (p == null)
+                yield break;
+            float k = t / 0.4f;
+            p.color = new Color(1f, 1f, 1f, 0.6f * (1f - k));
+            p.rectTransform.localScale = Vector3.one * (0.6f + k);
+            p.rectTransform.anchoredPosition = pos + new Vector2(0f, 20f * k);
+            yield return null;
+        }
+        if (p != null)
+            Destroy(p.gameObject);
+    }
+
+    private static void Cerrar()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;   // en el editor no se cierra Unity, solo el Play
+#else
+        Application.Quit();
+#endif
+    }
+
+    // 0 -> 1 pasandose un poco y volviendo (como un rebote)
+    private static float Bote(float p)
+    {
+        const float c1 = 1.70158f;
+        const float c3 = c1 + 1f;
+        float x = p - 1f;
+        return 1f + c3 * x * x * x + c1 * x * x;
     }
 
     // ---------- Ayudas para montar la interfaz ----------
