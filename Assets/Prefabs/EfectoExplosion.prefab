@@ -56,3 +56,9 @@ MonoBehaviour:
   tamano: 1.3
   tamanoInicial: 1
   parteCrecer: 0.3
+  framesPop:
+  - {fileID: 21300000, guid: 4401b2cec33d11d49a660c6a1ad39f67, type: 3}
+  - {fileID: 21300000, guid: 5eb77a59406be0040bfef8762d8f36be, type: 3}
+  - {fileID: 21300000, guid: da64eed605673574097877a837c39b11, type: 3}
+  duracionPop: 0.24
+  retrasoPorCasilla: 0.04
