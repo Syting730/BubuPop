@@ -218,19 +218,62 @@ public class TestsArteAvisoFuego
     }
 
     [Test]
-    public void Fuego_EnLaFase2HayMasLlamasYSiguenEnSuCasilla()
+    public void Fuego_EnLaFase2LaLavaEsMasGordaYSigueEnSuCasilla()
     {
         Sala(4);
         List<Vector3Int> fuego = Fuego.CruzDeFuego(Vector3Int.zero, 0, muros, obstaculos);
 
-        List<GameObject> fase1 = Llamas(fuego, 1);
         List<GameObject> fase2 = Llamas(fuego, 2);
 
-        Assert.Greater(fase2.Count, fase1.Count, "En la fase 2 hay más llamas");
-        Assert.AreEqual(fuego.Count * Fuego.LlamasPorCasilla(2), fase2.Count);
+        Assert.Greater(Fuego.GrosorLava(2), Fuego.GrosorLava(1), "En la fase 2 la lava es más gorda");
+        Assert.AreEqual(fuego.Count, fase2.Count, "Una pieza de lava por casilla");
         foreach (GameObject llama in fase2)
+        {
+            Assert.AreEqual(Fuego.GrosorLava(2), llama.GetComponent<LlamaFuego>().Grosor);
             CollectionAssert.Contains(fuego, grid.WorldToCell(llama.transform.position),
-                "Ninguna llama se sale de las casillas del ataque");
+                "La lava no se sale de las casillas del ataque");
+        }
+    }
+
+    [Test]
+    public void Fuego_LaPuntaSoloAlFinalDeCadaBrazo()
+    {
+        Sala(4);
+        List<Vector3Int> fuego = Fuego.CruzDeFuego(Vector3Int.zero, 0, muros, obstaculos);
+
+        List<GameObject> lava = Llamas(fuego, 1);
+
+        int puntas = 0;
+        foreach (GameObject pieza in lava)
+        {
+            Vector3Int c = grid.WorldToCell(pieza.transform.position);
+            bool esFinal = Mathf.Abs(c.x) == 3 || Mathf.Abs(c.y) == 3;
+            Assert.AreEqual(esFinal, pieza.GetComponent<LlamaFuego>().EsPunta, "Casilla " + c);
+            if (esFinal) puntas++;
+        }
+        Assert.AreEqual(4, puntas, "Una punta por brazo");
+    }
+
+    [Test]
+    public void Fuego_LaLavaBajaDelVolcanYSoloQuemaDondeHaLlegado()
+    {
+        Vector3Int boss = Vector3Int.zero;
+        float avance = 0.2f;
+
+        // La casilla de al lado del volcán quema desde el principio
+        Assert.IsTrue(Fuego.LavaHaLlegado(new Vector3Int(1, 0, 0), boss, 0, 0f, avance));
+
+        // A la tercera casilla la lava llega 0,4 s después
+        Assert.IsFalse(Fuego.LavaHaLlegado(new Vector3Int(0, 3, 0), boss, 0, 0.3f, avance));
+        Assert.IsTrue(Fuego.LavaHaLlegado(new Vector3Int(0, 3, 0), boss, 0, 0.4f, avance));
+
+        // Las piezas lejanas aparecen más tarde que las cercanas
+        List<GameObject> lava = Llamas(new List<Vector3Int> { new Vector3Int(1, 0, 0), new Vector3Int(3, 0, 0) }, 1);
+        Assert.Less(lava[0].GetComponent<LlamaFuego>().Retraso, lava[1].GetComponent<LlamaFuego>().Retraso);
+
+        // El ataque dura hasta que la lava llega a la más lejana
+        List<Vector3Int> cruz = new List<Vector3Int> { new Vector3Int(1, 0, 0), new Vector3Int(4, 0, 0) };
+        Assert.AreEqual(0.6f, Fuego.TiempoLlegada(cruz, boss, 0, avance), 0.001f);
     }
 
     [Test]

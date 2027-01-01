@@ -1,84 +1,100 @@
 using UnityEngine;
 
-// Efecto visual de una casilla de fuego (modo Boss Volcán).
-// Va en el prefab del fuego. Solo es visual: el daño lo hace Fuego.cs.
-// - Cambia entre los dibujos de la llama (animación).
-// - Late un poco y cada casilla va a su ritmo, así no se mueven todas a la vez.
-// - Fuego.cs la gira para que apunte hacia fuera del Boss y la hace aparecer
-//   un poco más tarde cuanto más lejos está, para que se vea que sale del volcán.
+// Lava de una casilla del ataque en cruz (modo Boss Volcán).
+// Va en el prefab LlamaFuego. Solo es visual: el daño lo hace Fuego.cs.
+// - Fuego.cs la gira para que la lava vaya hacia fuera del Boss.
+// - Sale un poco más tarde cuanto más lejos está, así se ve la lava bajar del volcán.
+// - Tramo o punta: la última casilla de cada brazo usa los dibujos de la punta.
+// - Todas las casillas usan el mismo dibujo a la vez, así el río se ve seguido.
+// - Al acabar el ataque se enfría (se oscurece) y desaparece.
 public class LlamaFuego : MonoBehaviour
 {
-    [Header("Dibujos de la llama (Llama_1, Llama_2, Llama_3)")]
-    [SerializeField] private Sprite[] frames;
-    [SerializeField, Min(1f)] private float framesPorSegundo = 12f;
+    [Header("Dibujos de la lava (Lava_tramo_1..3 y Lava_punta_1..3)")]
+    [SerializeField] private Sprite[] framesTramo;
+    [SerializeField] private Sprite[] framesPunta;
+    [Tooltip("Cambios de dibujo por segundo (más bajo = la lava fluye más lenta)")]
+    [SerializeField, Min(0.5f)] private float framesPorSegundo = 6f;
 
-    [Header("Colores (el dibujo ya lleva los suyos, esto solo lo aviva)")]
-    [SerializeField] private Color colorA = Color.white;
-    [SerializeField] private Color colorB = new Color(1f, 0.85f, 0.6f);
-
-    // Cambia de color
-    private float velocidad = 8f;
-    [Tooltip("Cuánto crece y encoge (0.1 = un 10 %)")]
-    [SerializeField, Range(0f, 0.3f)] private float latido = 0.1f;
-
-    [Tooltip("Segundos que tarda en crecer al aparecer")]
-    [SerializeField, Min(0.01f)] private float tiempoCrecer = 0.12f;
+    [Header("Aparecer y enfriarse")]
+    [Tooltip("Segundos que tarda la lava en llenar la casilla al llegar")]
+    [SerializeField, Min(0.01f)] private float tiempoLlenar = 0.2f;
+    [Tooltip("Color de la lava fría")]
+    [SerializeField] private Color colorFrio = new Color(0.35f, 0.2f, 0.15f, 1f);
 
     private SpriteRenderer sprite;
     private Vector3 escalaInicial;
-    private float desfase;
     private float aparece;
+    private float inicioEnfriar = -1f;
+    private float tiempoEnfriar = 0.8f;
+
+    public bool EsPunta { get; private set; }
+    public float Grosor { get; private set; } = 1f;
+    public float Retraso { get; private set; }
 
     private void Awake()
     {
         sprite = GetComponentInChildren<SpriteRenderer>();
         escalaInicial = transform.localScale;
-
-        // Cada casilla empieza en un momento distinto, así no parpadean todas a la vez
-        desfase = Random.Range(0f, 10f);
         aparece = Time.time;
-
-        if (sprite != null && frames != null && frames.Length > 0)
-        {
-            sprite.sprite = frames[0];
-            sprite.color = colorA;
-        }
+        if (sprite != null)
+            sprite.color = Color.white;   // el dibujo ya lleva sus colores
     }
 
-    // La llama sale 'retraso' segundos más tarde y con este tamaño
-    // (lo llama Fuego.cs al crearla)
-    public void Configurar(float retraso, float tamano)
+    // Lo llama Fuego.cs al crearla:
+    // retraso = cuándo llega la lava, grosor = más gorda en la fase 2, punta = última casilla del brazo
+    public void Configurar(float retraso, float grosor, bool esPunta)
     {
-        escalaInicial *= tamano;
+        Retraso = retraso;
+        Grosor = grosor;
+        EsPunta = esPunta;
         aparece = Time.time + retraso;
         transform.localScale = Vector3.zero;
+        PonerDibujo();
+    }
+
+    // La lava se enfría y desaparece en 'segundos' (lo llama Fuego.cs al acabar)
+    public void Enfriar(float segundos)
+    {
+        tiempoEnfriar = Mathf.Max(0.01f, segundos);
+        inicioEnfriar = Time.time;
+        Destroy(gameObject, tiempoEnfriar);
     }
 
     private void Update()
     {
-        // Aún no ha llegado el fuego a esta casilla
+        // Aún no ha llegado la lava a esta casilla
         if (Time.time < aparece)
         {
             transform.localScale = Vector3.zero;
             return;
         }
 
-        float crecer = Mathf.Clamp01((Time.time - aparece) / tiempoCrecer);
+        // Llena la casilla en la dirección en la que baja (eje Y del dibujo)
+        float llenar = Mathf.Clamp01((Time.time - aparece) / tiempoLlenar);
+        transform.localScale = new Vector3(escalaInicial.x * Grosor, escalaInicial.y * llenar, escalaInicial.z);
 
-        // Valor que va de 0 a 1 y vuelve, una y otra vez
-        float t = (Mathf.Sin((Time.time + desfase) * velocidad) + 1f) / 2f;
+        PonerDibujo();
 
-        if (sprite != null)
+        if (sprite != null && inicioEnfriar >= 0f)
         {
-            sprite.color = Color.Lerp(colorA, colorB, t);
-
-            if (frames != null && frames.Length > 0)
-            {
-                int i = (int)((Time.time + desfase) * framesPorSegundo) % frames.Length;
-                sprite.sprite = frames[i];
-            }
+            float q = Mathf.Clamp01((Time.time - inicioEnfriar) / tiempoEnfriar);
+            Color c = Color.Lerp(Color.white, colorFrio, q);
+            c.a = 1f - q;
+            sprite.color = c;
         }
+    }
 
-        transform.localScale = escalaInicial * crecer * (1f + latido * t);
+    private void PonerDibujo()
+    {
+        if (sprite == null)
+            return;
+
+        Sprite[] frames = EsPunta && framesPunta != null && framesPunta.Length > 0 ? framesPunta : framesTramo;
+        if (frames == null || frames.Length == 0)
+            return;
+
+        // Sin desfase: todas las casillas a la vez para que el río encaje
+        int i = (int)(Time.time * framesPorSegundo) % frames.Length;
+        sprite.sprite = frames[i];
     }
 }
