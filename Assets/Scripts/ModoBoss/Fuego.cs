@@ -12,9 +12,10 @@ using UnityEngine.Tilemaps;
 // - Cuánto dura y cada cuánto sale lo decide VidaBoss según la fase
 //   (en la fase 2 sale más a menudo).
 // - A quien quema le resta puntos (PuntosBoss.RestarDanoBoss).
-// - Las llamas apuntan hacia fuera del volcán y salen primero las más
-//   cercanas, para que se vea que el fuego sale del Boss.
-// - En la fase 2 (y 3) hay más llamas en cada casilla.
+// - Se ve como ríos de lava que bajan del volcán por la cruz: la lava llega
+//   primero a las casillas cercanas y solo quema donde ya ha llegado.
+// - En la fase 2 (y 3) la lava es más gorda.
+// - Al acabar, la lava se enfría y desaparece (ya no hace daño).
 //
 // Va en el mismo objeto que VidaBoss (el volcán).
 public class Fuego : MonoBehaviour
@@ -33,9 +34,11 @@ public class Fuego : MonoBehaviour
              "(0 = 1 casilla, 1 = volcán de 3x3). El fuego sale desde su borde")]
     [SerializeField, Min(0)] private int radioVolcan = 0;
 
-    [Header("Llamas")]
-    [Tooltip("Segundos que tarda el fuego en avanzar una casilla (solo visual)")]
-    [SerializeField, Min(0f)] private float retrasoPorCasilla = 0.03f;
+    [Header("Lava")]
+    [Tooltip("Segundos que tarda la lava en bajar una casilla")]
+    [SerializeField, Min(0f)] private float avancePorCasilla = 0.2f;
+    [Tooltip("Segundos que tarda la lava en enfriarse al acabar (no hace daño)")]
+    [SerializeField, Min(0f)] private float tiempoEnfriar = 0.8f;
 
     private Grid grid;
     private Tilemap muros;
@@ -104,26 +107,32 @@ public class Fuego : MonoBehaviour
 
         yield return aviso.Avisar(casillas, TipoAviso.Fuego);
 
-        // 2. Fuego: mientras dura, quema a quien esté dentro
+        // 2. Lava: baja por la cruz y quema a quien esté donde ya ha llegado
         //    (a cada jugador solo una vez por ataque)
+        Vector3Int centro = grid.WorldToCell(volcan.position);
         List<GameObject> llamas = MostrarFuego(casillas);
         HashSet<PlayerDamage> quemados = new HashSet<PlayerDamage>();
 
-        float fin = Time.time + boss.DuracionFuego();
+        float inicio = Time.time;
+        float fin = inicio + TiempoLlegada(casillas, centro, radioVolcan, avancePorCasilla) + boss.DuracionFuego();
         while (Time.time < fin)
         {
-            Quemar(casillas, quemados);
+            Quemar(casillas, quemados, centro, Time.time - inicio);
             yield return null; // siguiente frame
         }
 
-        // 3. Se apaga
+        // 3. Se enfría y desaparece (ya no quema)
+        aviso.QuitarAviso(casillas);
         foreach (GameObject llama in llamas)
         {
-            if (llama != null)
+            if (llama == null)
+                continue;
+            LlamaFuego lava = llama.GetComponent<LlamaFuego>();
+            if (lava != null)
+                lava.Enfriar(tiempoEnfriar);
+            else
                 Destroy(llama);
         }
-
-        aviso.QuitarAviso(casillas);
     }
 
     // Cruz desde el borde del volcán hasta que choca con un muro o un obstáculo
@@ -159,7 +168,8 @@ public class Fuego : MonoBehaviour
 
     // Quita una vida (y puntos) a los jugadores que estén en el fuego.
     // Solo en casillas avisadas: ningún ataque sin aviso.
-    private void Quemar(List<Vector3Int> casillas, HashSet<PlayerDamage> quemados)
+    private void Quemar(List<Vector3Int> casillas, HashSet<PlayerDamage> quemados,
+                        Vector3Int centro, float segundos)
     {
         foreach (PlayerDamage jugador in FindObjectsByType<PlayerDamage>())
         {
@@ -168,6 +178,10 @@ public class Fuego : MonoBehaviour
 
             Vector3Int c = grid.WorldToCell(jugador.transform.position);
             if (!Quema(c, casillas, aviso))
+                continue;
+
+            // La lava todavía no ha llegado a esa casilla
+            if (!LavaHaLlegado(c, centro, radioVolcan, segundos, avancePorCasilla))
                 continue;
 
             // Con el escudo activo no le pasa nada
@@ -202,72 +216,77 @@ public class Fuego : MonoBehaviour
             return new List<GameObject>();
 
         return CrearLlamas(casillas, grid.WorldToCell(volcan.position), boss.GetFase(),
-                           prefabFuego, grid, retrasoPorCasilla);
+                           prefabFuego, grid, avancePorCasilla, radioVolcan);
     }
 
-    // Crea las llamas de un ataque (static para los tests):
-    // - una por casilla (dos desde la fase 2)
-    // - giradas para que apunten hacia fuera del volcán
-    // - las más lejanas salen un poco más tarde
+    // Crea la lava de un ataque (static para los tests):
+    // - una pieza por casilla, girada hacia fuera del volcán
+    // - la última casilla de cada brazo es la punta
+    // - las más lejanas aparecen más tarde (la lava baja del volcán)
+    // - más gorda desde la fase 2
     public static List<GameObject> CrearLlamas(List<Vector3Int> casillas, Vector3Int centro,
                                                int fase, GameObject prefab, Grid grid,
-                                               float retrasoPorCasilla = 0.03f)
+                                               float avancePorCasilla = 0.2f, int radioVolcan = 0)
     {
         List<GameObject> llamas = new List<GameObject>();
         if (prefab == null || grid == null)
             return llamas;
 
-        int porCasilla = LlamasPorCasilla(fase);
-
         foreach (Vector3Int c in casillas)
         {
             Vector3Int d = c - centro;
-            int distancia = Mathf.Abs(d.x) + Mathf.Abs(d.y);
+            Vector3Int dir = new Vector3Int(System.Math.Sign(d.x), System.Math.Sign(d.y), 0);
+            bool esPunta = !casillas.Contains(c + dir);
+
+            Vector3 posicion = grid.GetCellCenterWorld(c);
+            posicion.z = 0f;
             Quaternion giro = Quaternion.Euler(0f, 0f, AnguloHacia(centro, c));
 
-            // De lado (perpendicular a la cruz), para separar las llamas extra
-            Vector3 lado = giro * Vector3.right;
+            GameObject llama = Instantiate(prefab, posicion, giro);
 
-            for (int i = 0; i < porCasilla; i++)
-            {
-                Vector3 posicion = grid.GetCellCenterWorld(c);
-                posicion.z = 0f;
+            LlamaFuego lava = llama.GetComponent<LlamaFuego>();
+            if (lava != null)
+                lava.Configurar(SegundosHastaLlegar(c, centro, radioVolcan, avancePorCasilla),
+                                GrosorLava(fase), esPunta);
 
-                float tamano = 1f;
-                if (i > 0)
-                {
-                    // Llamas extra: más pequeñas, a un lado y a otro y por detrás
-                    float signo = (i % 2 == 1) ? 1f : -1f;
-                    posicion += lado * signo * 0.26f * grid.cellSize.x;
-                    tamano = 0.6f;
-                }
-
-                GameObject llama = Instantiate(prefab, posicion, giro);
-
-                if (i > 0)
-                {
-                    SpriteRenderer sr = llama.GetComponentInChildren<SpriteRenderer>();
-                    if (sr != null)
-                        sr.sortingOrder -= 1;   // detrás de la llama principal
-                }
-
-                LlamaFuego efecto = llama.GetComponent<LlamaFuego>();
-                if (efecto != null)
-                    efecto.Configurar(distancia * retrasoPorCasilla, tamano);
-
-                llamas.Add(llama);
-            }
+            llamas.Add(llama);
         }
         return llamas;
     }
 
-    // Más llamas en cada casilla a partir de la fase 2
-    public static int LlamasPorCasilla(int fase)
+    // La lava es más gorda a partir de la fase 2
+    public static float GrosorLava(int fase)
     {
-        return fase >= 2 ? 3 : 1;
+        return fase >= 2 ? 1.25f : 1f;
     }
 
-    // Giro para que una llama (dibujada hacia arriba) apunte hacia fuera del volcán
+    // Segundos que tarda la lava en llegar a una casilla desde el borde del volcán
+    public static float SegundosHastaLlegar(Vector3Int casilla, Vector3Int centro, int radioVolcan,
+                                            float avancePorCasilla)
+    {
+        Vector3Int d = casilla - centro;
+        int distancia = Mathf.Max(Mathf.Abs(d.x), Mathf.Abs(d.y)) - radioVolcan - 1;
+        return Mathf.Max(0, distancia) * avancePorCasilla;
+    }
+
+    // ¿Ha llegado ya la lava a esta casilla? (solo quema donde ya hay lava)
+    public static bool LavaHaLlegado(Vector3Int casilla, Vector3Int centro, int radioVolcan,
+                                     float segundosDesdeInicio, float avancePorCasilla)
+    {
+        return segundosDesdeInicio >= SegundosHastaLlegar(casilla, centro, radioVolcan, avancePorCasilla);
+    }
+
+    // Lo que tarda la lava en llegar a la casilla más lejana
+    public static float TiempoLlegada(List<Vector3Int> casillas, Vector3Int centro, int radioVolcan,
+                                      float avancePorCasilla)
+    {
+        float max = 0f;
+        foreach (Vector3Int c in casillas)
+            max = Mathf.Max(max, SegundosHastaLlegar(c, centro, radioVolcan, avancePorCasilla));
+        return max;
+    }
+
+    // Giro para que la lava (dibujada hacia arriba) vaya hacia fuera del volcán
     public static float AnguloHacia(Vector3Int centro, Vector3Int casilla)
     {
         Vector3Int d = casilla - centro;

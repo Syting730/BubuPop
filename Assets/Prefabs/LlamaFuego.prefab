@@ -83,7 +83,7 @@ SpriteRenderer:
   m_SortingOrder: 4
   m_MaskInteraction: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 1, g: 0.4980392, b: 0.3137255, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -105,12 +105,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8f8277797a72e8643b3d7f8877c77645, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LlamaFuego
-  frames:
-  - {fileID: 21300000, guid: 2679476d7811e1b409fd66360305353a, type: 3}
-  - {fileID: 21300000, guid: 4147a20676f286542839b1a9cd3953fc, type: 3}
-  - {fileID: 21300000, guid: f8596d8433eadd64c83189157ecd1957, type: 3}
+  framesTramo:
+  - {fileID: 21300000, guid: e460f208fdfda2647acefc55680cb885, type: 3}
+  - {fileID: 21300000, guid: 3739c07e2850fb64e9912837dc63ea94, type: 3}
+  - {fileID: 21300000, guid: a7ccc601435bf564187581ffbc1dff45, type: 3}
+  framesPunta:
+  - {fileID: 21300000, guid: bf49c77a0e265af4d8ba03ddbe11cc25, type: 3}
+  - {fileID: 21300000, guid: 43f4d095b5929b74aac5650420a7cac1, type: 3}
+  - {fileID: 21300000, guid: 4708d60d0e4ac4c44bb0bb9c7aa9a077, type: 3}
   framesPorSegundo: 12
-  colorA: {r: 1, g: 0.7935158, b: 0.6509433, a: 1}
-  colorB: {r: 0.98742133, g: 0.57553905, b: 0.47507998, a: 1}
-  latido: 0.1
-  tiempoCrecer: 0.12
+  tiempoLlenar: 0.2
+  solape: 1.06
+  colorFrio: {r: 0.35, g: 0.2, b: 0.15, a: 1}
