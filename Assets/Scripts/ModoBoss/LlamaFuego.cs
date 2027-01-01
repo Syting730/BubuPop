@@ -18,11 +18,14 @@ public class LlamaFuego : MonoBehaviour
     [Header("Aparecer y enfriarse")]
     [Tooltip("Segundos que tarda la lava en llenar la casilla al llegar")]
     [SerializeField, Min(0.01f)] private float tiempoLlenar = 0.2f;
+    [Tooltip("Cuánto se solapa con la casilla siguiente (evita cortes entre casillas)")]
+    [SerializeField, Range(1f, 1.2f)] private float solape = 1.06f;
     [Tooltip("Color de la lava fría")]
     [SerializeField] private Color colorFrio = new Color(0.35f, 0.2f, 0.15f, 1f);
 
     private SpriteRenderer sprite;
     private Vector3 escalaInicial;
+    private Vector3 posicionFinal;
     private float aparece;
     private float inicioEnfriar = -1f;
     private float tiempoEnfriar = 0.8f;
@@ -35,6 +38,7 @@ public class LlamaFuego : MonoBehaviour
     {
         sprite = GetComponentInChildren<SpriteRenderer>();
         escalaInicial = transform.localScale;
+        posicionFinal = transform.position;
         aparece = Time.time;
         if (sprite != null)
             sprite.color = Color.white;   // el dibujo ya lleva sus colores
@@ -48,6 +52,7 @@ public class LlamaFuego : MonoBehaviour
         Grosor = grosor;
         EsPunta = esPunta;
         aparece = Time.time + retraso;
+        posicionFinal = transform.position;
         transform.localScale = Vector3.zero;
         PonerDibujo();
     }
@@ -69,9 +74,12 @@ public class LlamaFuego : MonoBehaviour
             return;
         }
 
-        // Llena la casilla en la dirección en la que baja (eje Y del dibujo)
+        // Llena la casilla desde el lado del volcán hacia fuera (eje Y del dibujo),
+        // así la lava entra seguida desde la casilla anterior sin cortes
         float llenar = Mathf.Clamp01((Time.time - aparece) / tiempoLlenar);
-        transform.localScale = new Vector3(escalaInicial.x * Grosor, escalaInicial.y * llenar, escalaInicial.z);
+        float largo = escalaInicial.y * solape;
+        transform.localScale = new Vector3(escalaInicial.x * Grosor, largo * llenar, escalaInicial.z);
+        transform.position = posicionFinal - transform.up * (largo * (1f - llenar) * 0.5f);
 
         PonerDibujo();
 
